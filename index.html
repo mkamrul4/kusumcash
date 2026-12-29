@@ -1,0 +1,3398 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ক্যাশ কালেকশন" />
+  <link rel="manifest" href="manifest.json" />
+  <title>ক্যাশ কালেকশন ও ডিপোজিট ম্যানেজার</title>
+  <!-- Tailwind CSS লোড করা হচ্ছে -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- স্পষ্ট বাংলা ও সংখ্যার জন্য Noto Sans Bengali এবং Inter ফন্ট -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans Bengali', 'Inter', sans-serif;
+      background-color: #f4f4f5;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-num {
+      font-family: 'Inter', 'Noto Sans Bengali', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    .fade-in {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* নোটিশ বোর্ডের জন্য ৪টি আল্ট্রা-স্মুথ ও নরম স্লাইড এনিমেশন */
+    .notice-anim-0 {
+      animation: noticeSmoothLift 0.85s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+      will-change: transform, opacity;
+    }
+    @keyframes noticeSmoothLift {
+      0%   { opacity: 0; transform: translateY(10px) scale(0.985); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .notice-anim-1 {
+      animation: noticeGlideIn 0.85s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+      will-change: transform, opacity;
+    }
+    @keyframes noticeGlideIn {
+      0%   { opacity: 0; transform: translateX(18px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+
+    .notice-anim-2 {
+      animation: noticePopGlow 0.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+      will-change: transform, opacity;
+    }
+    @keyframes noticePopGlow {
+      0%   { opacity: 0; transform: scale(0.96); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .notice-anim-3 {
+      animation: noticeCardFlip 0.9s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+      transform-origin: center top;
+      will-change: transform, opacity;
+    }
+    @keyframes noticeCardFlip {
+      0%   { opacity: 0; transform: perspective(900px) rotateX(-8deg) translateY(-6px); }
+      100% { opacity: 1; transform: perspective(900px) rotateX(0deg) translateY(0); }
+    }
+
+    /* স্লাইড এনিমেশন ও বর্ডার গ্লো একসাথে চালানোর জন্য */
+    .notice-anim-0.notice-glow {
+      animation: noticeSmoothLift 0.85s cubic-bezier(0.25, 1, 0.5, 1) forwards, borderGlow 3s ease-in-out infinite alternate;
+    }
+    .notice-anim-1.notice-glow {
+      animation: noticeGlideIn 0.85s cubic-bezier(0.25, 1, 0.5, 1) forwards, borderGlow 3s ease-in-out infinite alternate;
+    }
+    .notice-anim-2.notice-glow {
+      animation: noticePopGlow 0.8s cubic-bezier(0.25, 1, 0.5, 1) forwards, borderGlow 3s ease-in-out infinite alternate;
+    }
+    .notice-anim-3.notice-glow {
+      animation: noticeCardFlip 0.9s cubic-bezier(0.25, 1, 0.5, 1) forwards, borderGlow 3s ease-in-out infinite alternate;
+    }
+
+    /* নিচের স্লাইডার ডটের অ্যাক্টিভ টাইম বার */
+    .notice-dot-active {
+      position: relative;
+      overflow: hidden;
+      background-color: rgba(251, 191, 36, 0.25) !important;
+    }
+    .notice-dot-active::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #fde68a);
+      border-radius: 9999px;
+      animation: noticeDotProgress 5.5s linear forwards;
+    }
+    @keyframes noticeDotProgress {
+      from { width: 0%; }
+      to   { width: 100%; }
+    }
+
+    /* শুধু "নোটিশ" ব্যাজের হাইলাইট এনিমেশন */
+    .notice-badge-highlight {
+      animation: noticeBadgeGlow 2.4s ease-in-out infinite;
+    }
+    @keyframes noticeBadgeGlow {
+      0%, 100% {
+        background-color: rgba(251, 191, 36, 0.16);
+        border-color: rgba(251, 191, 36, 0.35);
+        color: #fcd34d;
+        box-shadow: 0 0 0 0 rgba(251, 191, 36, 0);
+      }
+      50% {
+        background-color: rgba(251, 191, 36, 0.95);
+        border-color: #fde68a;
+        color: #0f172a;
+        box-shadow: 0 0 12px rgba(251, 191, 36, 0.55);
+      }
+    }
+
+    /* ফানি মাইক এনিমেশন (লাফালাফি + ঝাঁকুনি + সাউন্ড ওয়েভ রিং) */
+    .notice-mic-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .notice-mic-wrap::before {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      border-radius: 14px;
+      border: 2px solid rgba(251, 191, 36, 0.6);
+      animation: micPulseRing 2.2s ease-out infinite;
+      pointer-events: none;
+    }
+    @keyframes micPulseRing {
+      0%   { transform: scale(0.95); opacity: 0.9; }
+      70%  { transform: scale(1.28); opacity: 0; }
+      100% { transform: scale(1.28); opacity: 0; }
+    }
+    .notice-bell-funny {
+      animation: funnyMegaphone 2.2s ease-in-out infinite;
+      transform-origin: center center;
+    }
+    @keyframes funnyMegaphone {
+      0%, 50%, 100% { transform: rotate(0deg) scale(1) translateY(0); }
+      56% { transform: rotate(-16deg) scale(1.12) translateY(-4px); }
+      62% { transform: rotate(18deg) scale(1.16) translateY(-2px); }
+      68% { transform: rotate(-14deg) scale(1.14) translateY(-5px); }
+      74% { transform: rotate(12deg) scale(1.08) translateY(-1px); }
+      80% { transform: rotate(-8deg) scale(1.03) translateY(0); }
+      86% { transform: rotate(5deg) scale(1) translateY(0); }
+    }
+
+    /* নোটিশ কার্ডের যাওয়া ও আসার আল্ট্রা-স্মুথ ট্রানজিশন */
+    #managerNoticesContainer {
+      transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: opacity, transform;
+    }
+    .notice-exiting {
+      opacity: 0 !important;
+      transform: translateY(-6px) scale(0.985) !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-14 selection:bg-emerald-200 selection:text-emerald-950">
+
+  <!-- এডমিন সক্রিয় থাকলে উপরের বার -->
+  <header id="adminTopBar" class="hidden bg-slate-900 text-white sticky top-0 z-40 shadow-lg border-b border-slate-800">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-lg flex items-center justify-center">
+          ৳
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold leading-tight">এডমিন কন্ট্রোল</h1>
+            <span id="syncStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">
+              লাইভ অনলাইন
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400">হিসাব, খরচ, শাখা, নোটিশ ও পিন ব্যবস্থাপনা</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          onclick="switchRole('manager')"
+          class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition"
+        >
+          ইউজার ফর্ম
+        </button>
+        <button
+          type="button"
+          onclick="lockAdmin()"
+          class="px-3 py-2 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-xs font-bold text-amber-300 transition"
+        >
+          লক
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- মূল কন্টেইনার -->
+  <main class="max-w-3xl mx-auto px-4 pt-5">
+
+    <!-- ==================== ১. ইউজার / ম্যানেজার প্যানেল ==================== -->
+    <section id="managerPanel" class="max-w-md mx-auto space-y-5 fade-in">
+
+      <!-- ম্যানেজার লগইন কার্ড (কার্ডে ৩ বার ট্যাপ করলে এডমিন পিন খুলবে) -->
+      <div id="managerLoginCard" onclick="handleCardTripleTap(event)" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-6 sm:p-7">
+          <div class="text-center mb-6">
+            <div
+              id="secretLogoTrigger"
+              onclick="handleSecretLogoTap(event)"
+              class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3 border border-emerald-100 select-none cursor-pointer"
+            >
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+              </svg>
+            </div>
+            <h2 class="text-xl font-bold text-slate-900">ম্যানেজার লগইন</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">আপনার দোকানের ইউজার আইডি ও পাসওয়ার্ড লিখুন</p>
+          </div>
+
+          <form onsubmit="handleManagerLogin(event)" class="space-y-4">
+            <div>
+              <label for="loginUserId" class="block text-xs font-bold text-slate-700 mb-1.5">ইউজার আইডি</label>
+              <input
+                id="loginUserId"
+                type="text"
+                autocomplete="username"
+                placeholder="ইউজার আইডি লিখুন"
+                required
+                class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition"
+              />
+            </div>
+
+            <div>
+              <label for="loginPassword" class="block text-xs font-bold text-slate-700 mb-1.5">পাসওয়ার্ড</label>
+              <input
+                id="loginPassword"
+                type="password"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                autocomplete="current-password"
+                placeholder="পাসওয়ার্ড দিন"
+                required
+                oninput="sanitizeIntegerInput(this)"
+                class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition"
+              />
+            </div>
+
+            <div id="loginError" class="hidden bg-rose-50 border border-rose-200 text-rose-600 text-xs font-semibold px-3.5 py-2.5 rounded-xl"></div>
+
+            <button
+              type="submit"
+              class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition"
+            >
+              লগইন করুন
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- প্রিমিয়াম স্টিকি নোটিশ বোর্ড স্লাইডার -->
+      <div id="managerNoticesContainer" class="hidden sticky top-2 z-30"></div>
+
+      <!-- ম্যানেজার প্রতিদিনের টার্গেট ও বকেয়া রিমাইন্ডার কার্ড -->
+      <div id="managerTargetCard" class="hidden rounded-2xl bg-gradient-to-br from-teal-50 via-emerald-50/80 to-white border border-teal-200/90 shadow-sm p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold text-teal-950 block">🎯 প্রতিদিনের নির্ধারিত টার্গেট</span>
+            <span class="text-[11px] font-medium text-teal-800/80">বকেয়া হিসাব ১৪ ডিসেম্বর ২০২৬ থেকে কার্যকর</span>
+          </div>
+          <strong id="mgrDailyTargetAmount" class="font-num text-base sm:text-lg font-extrabold text-white bg-gradient-to-r from-teal-600 to-emerald-600 px-3.5 py-1 rounded-xl shadow-xs">৳ ০</strong>
+        </div>
+
+        <div class="p-3 rounded-xl bg-white/90 border border-teal-200/70 flex items-center justify-between gap-2 text-xs shadow-2xs">
+          <span class="text-teal-900 font-semibold">আজকের জমা (<span id="mgrTodayDateBn"></span>):</span>
+          <strong id="mgrTodayDepositAmount" class="font-num text-sm font-extrabold text-teal-950">৳ ০</strong>
+        </div>
+
+        <div id="mgrReminderBox" class="hidden rounded-xl border border-rose-200 bg-rose-50/95 p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-rose-800">⏰ টাকা পরিশোধের রিমাইন্ডার</span>
+            <span id="mgrTotalShortfallBadge" class="font-num text-xs font-extrabold text-white bg-gradient-to-r from-rose-600 to-red-600 px-2.5 py-0.5 rounded-full shadow-xs">মোট কম/বকেয়া: ৳ ০</span>
+          </div>
+          <p class="text-[11px] font-semibold text-rose-700">
+            ১৪ ডিসেম্বর ২০২৬ থেকে যেসব দিনে টার্গেটের চেয়ে কম জমা হয়েছে বা জমা দেওয়া হয়নি—দ্রুত পরিশোধ করুন:
+          </p>
+          <div id="mgrShortfallDatesList" class="space-y-1.5 max-h-44 overflow-y-auto pr-1"></div>
+        </div>
+
+        <p id="mgrTargetStatusNote" class="text-[11px] font-semibold text-emerald-800"></p>
+      </div>
+
+      <!-- ম্যানেজার জমা ও পার্সেল খরচ ফর্ম কার্ড -->
+      <div id="managerDepositCard" class="hidden bg-stone-50 rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
+        <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between gap-3">
+          <div>
+            <span class="inline-block text-[10px] uppercase tracking-wider bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-md font-semibold mb-1">
+              সক্রিয় শাখা
+            </span>
+            <h2 id="activeShopName" class="text-base font-bold leading-snug">দোকানের নাম</h2>
+            <p id="activeShopMeta" class="text-xs text-slate-400 font-mono">আইডি: shop1</p>
+          </div>
+          <button
+            type="button"
+            onclick="handleManagerLogout()"
+            class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition"
+          >
+            লগআউট
+          </button>
+        </div>
+
+        <div class="p-6">
+          <!-- এন্ট্রি সফল হওয়ার বার্তা -->
+          <div id="depositSuccessBox" class="hidden text-center py-6 fade-in">
+            <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 text-3xl font-extrabold flex items-center justify-center mx-auto mb-4 shadow-inner">
+              ✓
+            </div>
+            <h3 id="depositSuccessTitle" class="text-xl font-bold text-slate-900">টাকা সফলভাবে জমা হয়েছে!</h3>
+            <p id="depositSuccessDetail" class="text-xs sm:text-sm text-slate-500 mt-1.5 mb-6 max-w-xs mx-auto">
+              আপনার তথ্য মালিকের একাউন্টে সংরক্ষিত হয়েছে।
+            </p>
+            <button
+              type="button"
+              onclick="resetDepositForm()"
+              class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition"
+            >
+              আবার এন্ট্রি দিন
+            </button>
+          </div>
+
+          <!-- জমা / পার্সেল খরচ মূল ফর্ম -->
+          <form id="depositForm" onsubmit="handleDepositSubmit(event)" class="space-y-4">
+            <div class="pb-1 border-b border-stone-200">
+              <h3 class="text-base font-bold text-stone-900">মালিকের একাউন্টে জমা / পার্সেল খরচ</h3>
+              <p class="text-xs text-stone-500">সঠিক তারিখ, পরিমাণ ও মাধ্যম নির্বাচন করুন</p>
+            </div>
+
+            <div>
+              <label for="depositDate" class="block text-xs font-bold text-stone-700 mb-1.5">তারিখ *</label>
+              <input
+                id="depositDate"
+                type="date"
+                required
+                class="w-full px-4 py-3 rounded-xl border border-stone-300 bg-white text-sm font-medium focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition"
+              />
+            </div>
+
+            <div>
+              <label for="depositAmount" class="block text-xs font-bold text-stone-700 mb-1.5">পরিমাণ (টাকা) *</label>
+              <div class="relative">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-extrabold text-stone-400">৳</span>
+                <input
+                  id="depositAmount"
+                  type="text"
+                  inputmode="numeric"
+                  pattern="[0-9]*"
+                  placeholder="0"
+                  required
+                  oninput="sanitizeIntegerInput(this)"
+                  class="font-num w-full pl-10 pr-4 py-3.5 rounded-xl border border-stone-300 bg-white text-2xl font-extrabold text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-stone-700 mb-2">মাধ্যম / ধরন *</label>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  data-method="নগদ ক্যাশ"
+                  onclick="selectMethod('নগদ ক্যাশ')"
+                  class="method-btn p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 text-xs sm:text-sm font-bold text-left flex items-center gap-2 transition"
+                >
+                  <span>💵</span> <span>নগদ ক্যাশ</span>
+                </button>
+                <button
+                  type="button"
+                  data-method="ব্যাংক ডিপোজিট"
+                  onclick="selectMethod('ব্যাংক ডিপোজিট')"
+                  class="method-btn p-3 rounded-xl border border-stone-200 bg-white text-stone-600 hover:bg-stone-100 text-xs sm:text-sm font-semibold text-left flex items-center gap-2 transition"
+                >
+                  <span>🏦</span> <span>ব্যাংক ডিপোজিট</span>
+                </button>
+                <button
+                  type="button"
+                  data-method="বিকাশ"
+                  onclick="selectMethod('বিকাশ')"
+                  class="method-btn p-3 rounded-xl border border-stone-200 bg-white text-stone-600 hover:bg-stone-100 text-xs sm:text-sm font-semibold text-left flex items-center gap-2 transition"
+                >
+                  <span>📱</span> <span>বিকাশ</span>
+                </button>
+                <button
+                  type="button"
+                  data-method="পার্সেল খরচ"
+                  onclick="selectMethod('পার্সেল খরচ')"
+                  class="method-btn p-3 rounded-xl border border-stone-200 bg-white text-stone-600 hover:bg-stone-100 text-xs sm:text-sm font-semibold text-left flex items-center gap-2 transition"
+                >
+                  <span>📦</span> <span>পার্সেল খরচ</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="trxFieldGroup" class="hidden fade-in">
+              <label id="trxFieldLabel" for="depositTrxId" class="block text-xs font-bold text-stone-700 mb-1.5">
+                ট্রানজেকশন আইডি / স্লিপ নম্বর *
+              </label>
+              <input
+                id="depositTrxId"
+                type="text"
+                placeholder="যেমন: TRX8923410 বা ব্যাংক স্লিপ নং"
+                class="w-full px-4 py-3 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition"
+              />
+            </div>
+
+            <div id="depositFormError" class="hidden bg-rose-50 border border-rose-200 text-rose-600 text-xs font-semibold px-3.5 py-2.5 rounded-xl"></div>
+
+            <button
+              id="managerSubmitBtn"
+              type="submit"
+              class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition mt-2"
+            >
+              জমা নিশ্চিত করুন
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- ম্যানেজার ২ মাসের (চলতি মাস ও আগের মাস) হিসাব কার্ড -->
+      <div id="managerTwoMonthsCard" class="hidden rounded-2xl bg-gradient-to-br from-slate-100/90 via-slate-50 to-white border border-slate-200/90 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-2 bg-slate-900 text-white">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold">📅 ২ মাসের হিসাব (চলতি ও আগের মাস)</h3>
+            <p class="text-[11px] font-medium text-slate-300 mt-0.5">আপনার শাখার সাম্প্রতিক জমা ও অনুমোদিত খরচ</p>
+          </div>
+          <span id="managerTwoMonthsCount" class="whitespace-nowrap shrink-0 text-xs font-bold text-slate-950 bg-amber-400 px-2.5 py-1 rounded-lg">০ টি</span>
+        </div>
+
+        <div class="p-4 sm:p-5 space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="p-3.5 rounded-xl bg-white border border-emerald-200/90 shadow-2xs">
+              <span id="mgrCurrentMonthLabel" class="block text-[11px] font-bold text-emerald-800">চলতি মাস</span>
+              <strong id="mgrCurrentMonthTotal" class="font-num text-base sm:text-lg font-extrabold text-emerald-700 mt-1 block">৳ ০</strong>
+            </div>
+            <div class="p-3.5 rounded-xl bg-white border border-slate-200 shadow-2xs">
+              <span id="mgrPrevMonthLabel" class="block text-[11px] font-bold text-slate-700">আগের মাস</span>
+              <strong id="mgrPrevMonthTotal" class="font-num text-base sm:text-lg font-extrabold text-slate-900 mt-1 block">৳ ০</strong>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              data-mgr-month="both"
+              onclick="setManagerMonthFilter('both')"
+              class="mgr-month-pill px-3 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white transition"
+            >
+              উভয় মাস
+            </button>
+            <button
+              id="mgrFilterCurrentBtn"
+              type="button"
+              data-mgr-month="current"
+              onclick="setManagerMonthFilter('current')"
+              class="mgr-month-pill px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition"
+            >
+              চলতি মাস
+            </button>
+            <button
+              id="mgrFilterPrevBtn"
+              type="button"
+              data-mgr-month="prev"
+              onclick="setManagerMonthFilter('prev')"
+              class="mgr-month-pill px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition"
+            >
+              আগের মাস
+            </button>
+          </div>
+
+          <div id="managerTwoMonthsList" class="divide-y divide-slate-100 border border-slate-200/80 rounded-xl overflow-hidden bg-white"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ২. এডমিন প্যানেল ==================== -->
+    <section id="adminPanel" class="hidden fade-in">
+
+      <!-- এডমিন পিন লক কার্ড -->
+      <div id="adminLockCard" class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-6 sm:p-8 text-center">
+          <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-3 border border-amber-200 text-2xl">
+            🔒
+          </div>
+          <h2 class="text-xl font-bold text-slate-900">পিন যাচাই</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1 mb-6">
+            এগিয়ে যেতে পিন নম্বর দিন
+          </p>
+
+          <form onsubmit="handleAdminUnlock(event)" class="space-y-4">
+            <div>
+              <input
+                id="adminPinInput"
+                type="password"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                maxlength="12"
+                placeholder="••••"
+                required
+                oninput="sanitizeIntegerInput(this)"
+                class="w-full px-4 py-3.5 rounded-xl border border-slate-300 text-center text-2xl font-extrabold tracking-[0.4em] focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/15 transition"
+              />
+            </div>
+            <div id="adminError" class="hidden bg-rose-50 border border-rose-200 text-rose-600 text-xs font-semibold px-3.5 py-2.5 rounded-xl"></div>
+            <button
+              type="submit"
+              class="w-full py-3.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-md transition"
+            >
+              আনলক করুন
+            </button>
+          </form>
+
+          <button
+            type="button"
+            onclick="goBackInApp()"
+            class="mt-4 text-xs font-semibold text-slate-400 hover:text-slate-600 underline"
+          >
+            ফিরে যান
+          </button>
+        </div>
+      </div>
+
+      <!-- এডমিন ড্যাশবোর্ড -->
+      <div id="adminDashboard" class="hidden space-y-5">
+
+        <!-- ট্যাব সুইচার -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap bg-white p-1.5 rounded-2xl border border-stone-200 shadow-xs gap-1">
+            <button
+              id="tabOverviewBtn"
+              type="button"
+              onclick="switchAdminTab('overview')"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white transition"
+            >
+              হিসাব ও জমা
+            </button>
+            <button
+              id="tabExpensesBtn"
+              type="button"
+              onclick="switchAdminTab('expenses')"
+              class="relative px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-1.5"
+            >
+              <span>খরচ ও বিবরণী</span>
+              <span
+                id="expenseTabNotifBadge"
+                class="hidden font-num min-w-[20px] h-5 px-1.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold inline-flex items-center justify-center shadow-sm animate-pulse"
+              >0</span>
+            </button>
+            <button
+              id="tabShopsBtn"
+              type="button"
+              onclick="switchAdminTab('shops')"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition"
+            >
+              দোকান, নোটিশ ও পিন
+            </button>
+          </div>
+
+          <button
+            id="adminBackBtn"
+            type="button"
+            onclick="goBackInApp()"
+            class="hidden px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-stone-200 text-xs font-bold text-slate-700 shadow-xs transition items-center gap-1"
+          >
+            <span>←</span> <span>আগের পেজ</span>
+          </button>
+        </div>
+
+        <!-- ==================== ট্যাব ১: হিসাব ও জমা ==================== -->
+        <div id="adminOverviewTab" class="space-y-6">
+
+          <!-- ব্যাংকিং স্টাইল মূল সামারি কার্ড -->
+          <div class="rounded-2xl bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950 text-white p-6 shadow-xl border border-emerald-900/40">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-semibold bg-white/10 text-emerald-300 px-3 py-1 rounded-full">
+                বর্তমান অবশিষ্ট টাকা (সর্বমোট জমা - মোট খরচ)
+              </span>
+              <button
+                type="button"
+                onclick="toggleBalanceVisibility()"
+                class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition flex items-center gap-1.5"
+              >
+                <span id="balanceEyeIcon">👁️</span>
+                <span id="balanceEyeText">লুকান</span>
+              </button>
+            </div>
+
+            <div id="netRemainingDisplay" class="font-num text-3xl sm:text-4xl font-extrabold text-emerald-400 my-2 tracking-tight">
+              ৳ ০
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 mt-4 border-t border-white/1">
+              <div>
+                <span class="block text-[11px] text-slate-400">সর্বমোট জমা</span>
+                <strong id="grandTotalDisplay" class="font-num text-sm sm:text-base font-bold text-white">৳ ০</strong>
+              </div>
+              <div>
+                <span class="block text-[11px] text-slate-400">সর্বমোট খরচ</span>
+                <strong id="totalExpenseDisplay" class="font-num text-sm sm:text-base font-bold text-rose-400">৳ ০</strong>
+              </div>
+              <div>
+                <span class="block text-[11px] text-slate-400">অনুমোদিত জমা</span>
+                <strong id="verifiedTotalDisplay" class="font-num text-sm sm:text-base font-bold text-emerald-300">৳ ০</strong>
+              </div>
+              <div>
+                <span class="block text-[11px] text-slate-400">অপেক্ষমাণ জমা</span>
+                <strong id="pendingTotalDisplay" class="font-num text-sm sm:text-base font-bold text-amber-400">৳ ০</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- ব্যাংকের মতো সময়ভিত্তিক স্টেটমেন্ট -->
+          <div class="bg-white rounded-2xl border border-stone-200 shadow-xs p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-slate-900">🏦 ব্যাংক স্টেটমেন্ট (মাস / বছর / যতদিন)</h3>
+                <p id="periodScopeLabel" class="text-xs font-medium text-slate-500">নির্বাচিত সময়ের মোট জমা, মোট খরচ ও অবশিষ্ট হিসাব</p>
+              </div>
+
+              <div class="flex bg-stone-100 p-1 rounded-xl border border-stone-200">
+                <button
+                  id="modeMonthBtn"
+                  type="button"
+                  onclick="setReportMode('month')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition"
+                >
+                  মাস
+                </button>
+                <button
+                  id="modeYearBtn"
+                  type="button"
+                  onclick="setReportMode('year')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition"
+                >
+                  সারা বছর
+                </button>
+                <button
+                  id="modeRangeBtn"
+                  type="button"
+                  onclick="setReportMode('range')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition"
+                >
+                  যতদিন
+                </button>
+              </div>
+            </div>
+
+            <div id="monthSelectorBox" class="mb-4 flex flex-wrap items-center gap-2">
+              <label for="selectedMonthInput" class="text-xs font-bold text-slate-700">মাস নির্বাচন:</label>
+              <input
+                id="selectedMonthInput"
+                type="month"
+                onchange="handleMonthChange(this.value)"
+                class="px-3.5 py-2 rounded-xl border border-stone-300 text-xs sm:text-sm font-bold text-slate-800 bg-stone-50 focus:outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            <div id="yearSelectorBox" class="hidden mb-4 flex flex-wrap items-center gap-2">
+              <label for="selectedYearSelect" class="text-xs font-bold text-slate-700">বছর নির্বাচন:</label>
+              <select
+                id="selectedYearSelect"
+                onchange="handleYearChange(this.value)"
+                class="px-3.5 py-2 rounded-xl border border-stone-300 text-xs sm:text-sm font-bold text-slate-800 bg-stone-50 focus:outline-none focus:border-emerald-500"
+              ></select>
+            </div>
+
+            <div id="rangeSelectorBox" class="hidden mb-4 grid grid-cols-1 sm:grid-cols-2 gap-3 bg-stone-50 p-3.5 rounded-xl border border-stone-200">
+              <div>
+                <label for="rangeStartDate" class="block text-[11px] font-bold text-slate-700 mb-1">শুরুর তারিখ (হতে)</label>
+                <input
+                  id="rangeStartDate"
+                  type="date"
+                  onchange="handleRangeChange()"
+                  class="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs sm:text-sm font-bold text-slate-800 bg-white focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+              <div>
+                <label for="rangeEndDate" class="block text-[11px] font-bold text-slate-700 mb-1">শেষ তারিখ (পর্যন্ত)</label>
+                <input
+                  id="rangeEndDate"
+                  type="date"
+                  onchange="handleRangeChange()"
+                  class="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs sm:text-sm font-bold text-slate-800 bg-white focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/70">
+                <span id="periodDepositLabel" class="text-xs font-semibold text-emerald-800">মাসিক মোট জমা</span>
+                <div id="periodDepositTotal" class="font-num text-xl font-extrabold text-emerald-700 mt-1">৳ ০</div>
+              </div>
+              <div class="p-4 rounded-xl bg-rose-50/70 border border-rose-200/70">
+                <span id="periodExpenseLabel" class="text-xs font-semibold text-rose-800">মাসিক মোট খরচ</span>
+                <div id="periodExpenseTotal" class="font-num text-xl font-extrabold text-rose-700 mt-1">৳ ০</div>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-900 text-white">
+                <span id="periodNetLabel" class="text-xs font-semibold text-slate-300">মাসিক অবশিষ্ট</span>
+                <div id="periodNetTotal" class="font-num text-xl font-extrabold text-amber-300 mt-1">৳ ০</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- দোকান ভিত্তিক জমা ও মাসিক বকেয়া -->
+          <div class="rounded-2xl bg-stone-50 border border-stone-200/90 p-4 sm:p-5 shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-stone-900">দোকান ভিত্তিক জমা ও মাসিক বকেয়া</h3>
+                <p id="shopMonthlyDueMeta" class="text-xs font-medium text-stone-500">মাসিক বকেয়া ১৪ ডিসেম্বর ২০২৬ থেকে গণনা করা হচ্ছে</p>
+              </div>
+              <button
+                type="button"
+                id="clearShopFilterBtn"
+                onclick="selectShopFilter('all')"
+                class="hidden text-xs font-bold text-emerald-700 bg-white border border-emerald-200 px-3 py-1.5 rounded-xl hover:bg-emerald-50 shadow-2xs transition"
+              >
+                সব দোকান দেখুন
+              </button>
+            </div>
+            <div id="shopStatsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+          </div>
+
+          <!-- স্ট্যাটাস ফিল্টার বাটনসমূহ -->
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-status="all"
+                onclick="setStatusFilter('all')"
+                class="status-filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white border border-slate-900 transition"
+              >
+                সব লেনদেন
+              </button>
+              <button
+                type="button"
+                data-status="pending"
+                onclick="setStatusFilter('pending')"
+                class="status-filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-stone-200 hover:bg-stone-50 transition"
+              >
+                অপেক্ষমাণ
+              </button>
+              <button
+                type="button"
+                data-status="verified"
+                onclick="setStatusFilter('verified')"
+                class="status-filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-stone-200 hover:bg-stone-50 transition"
+              >
+                অনুমোদিত
+              </button>
+            </div>
+            <span id="filteredCountBadge" class="whitespace-nowrap shrink-0 text-xs font-semibold text-stone-600"></span>
+          </div>
+
+          <!-- ব্যাংক স্টেটমেন্ট / জমা বিবরণী -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2 px-1">
+              <h3 class="text-sm sm:text-base font-bold text-stone-800">ব্যাংক স্টেটমেন্ট / জমা বিবরণী</h3>
+              <span id="activeFilterLabel" class="whitespace-nowrap shrink-0 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2.5 py-1 rounded-lg">সব শাখা</span>
+            </div>
+            <div id="depositsList" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <!-- ==================== ট্যাব ২: আলাদা খরচ ও বিবরণী পেইজ ==================== -->
+        <div id="adminExpensesTab" class="hidden space-y-5 fade-in">
+
+          <!-- নতুন খরচ এন্ট্রি ফর্ম -->
+          <div class="bg-white rounded-2xl border border-rose-200/80 shadow-xs p-5 sm:p-6">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-1">➖ নতুন খরচ এন্ট্রি দিন</h3>
+            <p class="text-xs font-medium text-slate-500 mb-4">খরচ যুক্ত করলে মোট খরচ ও নির্বাচিত সময়ের খরচ সাথে সাথে আপডেট হবে</p>
+
+            <form onsubmit="handleAddExpense(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div>
+                <label for="expenseDate" class="block text-[11px] font-bold text-slate-700 mb-1">তারিখ *</label>
+                <input
+                  id="expenseDate"
+                  type="date"
+                  required
+                  class="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-rose-500"
+                />
+              </div>
+
+              <div>
+                <label for="expenseTitle" class="block text-[11px] font-bold text-slate-700 mb-1">খরচের খাত লিখুন *</label>
+                <input
+                  id="expenseTitle"
+                  type="text"
+                  placeholder="যেমন: পার্সেল খরচ, গাড়ি ভাড়া, বাজার"
+                  required
+                  class="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-rose-500"
+                />
+              </div>
+
+              <div>
+                <label for="expenseAmount" class="block text-[11px] font-bold text-slate-700 mb-1">খরচের টাকা (৳) *</label>
+                <input
+                  id="expenseAmount"
+                  type="text"
+                  inputmode="numeric"
+                  pattern="[0-9]*"
+                  placeholder="0"
+                  required
+                  oninput="sanitizeIntegerInput(this)"
+                  class="font-num w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm font-bold focus:outline-none focus:border-rose-500"
+                />
+              </div>
+
+              <div>
+                <label for="expenseMethod" class="block text-[11px] font-bold text-slate-700 mb-1">মাধ্যম</label>
+                <select
+                  id="expenseMethod"
+                  class="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:border-rose-500"
+                >
+                  <option value="পার্সেল খরচ">পার্সেল খরচ</option>
+                  <option value="নগদ ক্যাশ">নগদ ক্যাশ</option>
+                  <option value="ব্যাংক ডিপোজিট">ব্যাংক ডিপোজিট</option>
+                  <option value="বিকাশ">বিকাশ</option>
+                </select>
+              </div>
+
+              <div class="sm:col-span-4 flex items-center justify-between gap-3 pt-1">
+                <span id="expenseMsg" class="hidden text-xs font-semibold px-3 py-1.5 rounded-lg"></span>
+                <button
+                  type="submit"
+                  class="ml-auto px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-sm transition"
+                >
+                  খরচ সংরক্ষণ করুন
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- খরচের পেইজে জমার মতো ফিল্টার বাটনসমূহ -->
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-exp-status="all"
+                onclick="setExpenseStatusFilter('all')"
+                class="expense-filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white border border-slate-900 transition"
+              >
+                সব খরচ
+              </button>
+              <button
+                type="button"
+                data-exp-status="pending"
+                onclick="setExpenseStatusFilter('pending')"
+                class="expense-filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-stone-200 hover:bg-stone-50 transition"
+              >
+                অপেক্ষমাণ
+              </button>
+              <button
+                type="button"
+                data-exp-status="verified"
+                onclick="setExpenseStatusFilter('verified')"
+                class="expense-filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-stone-200 hover:bg-stone-50 transition"
+              >
+                অনুমোদিত
+              </button>
+            </div>
+            <span id="expenseCountBadge" class="font-num whitespace-nowrap shrink-0 text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 px-3 py-1 rounded-lg">০ টি খরচ</span>
+          </div>
+
+          <!-- খরচের তালিকা -->
+          <div class="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
+            <div class="px-5 py-4 border-b border-stone-100">
+              <h3 class="text-sm sm:text-base font-bold text-slate-800">খরচের বিবরণী (পার্সেল খরচ ও অন্যান্য খরচ)</h3>
+              <p class="text-[11px] font-medium text-slate-500">পার্সেল খরচ অনুমোদন করলে জমার সাথে যোগ হয়ে সমপরিমাণ খরচ হিসেবে বাদ যায়</p>
+            </div>
+            <div id="expensesList" class="divide-y divide-stone-100"></div>
+          </div>
+        </div>
+
+        <!-- ==================== ট্যাব ৩: দোকান, নোটিশ ও পিন ==================== -->
+        <div id="adminShopsTab" class="hidden space-y-5 fade-in">
+
+          <!-- এডমিন থেকে ইউজারকে নোটিশ পাঠানোর সিস্টেম -->
+          <div class="bg-white rounded-2xl border border-amber-200/90 shadow-xs p-5 sm:p-6 space-y-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900 mb-0.5">📢 ইউজার নোটিশ পাঠান (সবাইকে বা আলাদা দোকান)</h3>
+              <p class="text-xs font-medium text-slate-500">একাধিক নোটিশ পাঠালে ইউজার প্যানেলে তা দৃষ্টিনন্দন স্লাইডার ও ফানি মাইক এনিমেশনসহ দেখা যাবে</p>
+            </div>
+
+            <form onsubmit="handleAddNotice(event)" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="noticeTargetSelect" class="block text-[11px] font-bold text-slate-700 mb-1">কার কাছে পাঠাবেন? *</label>
+                  <select
+                    id="noticeTargetSelect"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:border-amber-500"
+                  ></select>
+                </div>
+                <div>
+                  <label for="noticeTitleInput" class="block text-[11px] font-bold text-slate-700 mb-1">নোটিশের শিরোনাম *</label>
+                  <input
+                    id="noticeTitleInput"
+                    type="text"
+                    placeholder="যেমন: জরুরি বিজ্ঞপ্তি / হিসাব আপডেট"
+                    required
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label for="noticeMessageInput" class="block text-[11px] font-bold text-slate-700 mb-1">নোটিশের বিস্তারিত বার্তা *</label>
+                <textarea
+                  id="noticeMessageInput"
+                  rows="2"
+                  placeholder="এখানে আপনার বার্তাটি লিখুন..."
+                  required
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-amber-500"
+                ></textarea>
+              </div>
+
+              <div class="flex items-center justify-between gap-3">
+                <span id="noticeManageMsg" class="hidden text-xs font-semibold px-3 py-1.5 rounded-lg"></span>
+                <button
+                  type="submit"
+                  class="ml-auto px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-extrabold shadow-xs transition"
+                >
+                  নোটিশ প্রকাশ করুন
+                </button>
+              </div>
+            </form>
+
+            <!-- চলমান নোটিশের তালিকা -->
+            <div class="pt-3 border-t border-stone-100">
+              <h4 class="text-xs font-bold text-stone-700 mb-2">প্রকাশিত নোটিশসমূহ</h4>
+              <div id="adminNoticesList" class="space-y-2"></div>
+            </div>
+          </div>
+
+          <!-- এডমিন পাসওয়ার্ড / পিন পরিবর্তন কার্ড -->
+          <div class="bg-white rounded-2xl border border-stone-200 shadow-xs p-5 sm:p-6">
+            <h3 class="text-base font-bold text-slate-900 mb-1">🔑 এডমিন পিন / পাসওয়ার্ড পরিবর্তন করুন</h3>
+            <p class="text-xs font-medium text-slate-500 mb-3">নতুন পিন সেট করলে সাথে সাথে সংরক্ষিত হবে এবং রিলোড দিলেও একই পিন কাজ করবে</p>
+            <form onsubmit="handleChangeAdminPin(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input
+                id="currentAdminPinInput"
+                type="password"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                placeholder="বর্তমান পিন"
+                required
+                oninput="sanitizeIntegerInput(this)"
+                class="px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-mono focus:outline-none focus:border-emerald-500"
+              />
+              <input
+                id="newAdminPinInput"
+                type="password"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                minlength="4"
+                placeholder="নতুন পিন (কমপক্ষে ৪ সংখ্যা)"
+                required
+                oninput="sanitizeIntegerInput(this)"
+                class="px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-mono focus:outline-none focus:border-emerald-500"
+              />
+              <button
+                type="submit"
+                class="py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-sm transition"
+              >
+                পিন আপডেট করুন
+              </button>
+            </form>
+            <div id="pinChangeMsg" class="hidden mt-3 text-xs font-semibold px-3 py-2 rounded-lg"></div>
+          </div>
+
+          <!-- নতুন দোকান, প্রতিদিনের টার্গেট ও ম্যানেজার আইডি তৈরি -->
+          <div class="bg-white rounded-2xl border border-stone-200 shadow-xs p-5 sm:p-6">
+            <h3 class="text-base font-bold text-slate-900 mb-1">+ নতুন দোকান, প্রতিদিনের টার্গেট ও আইডি তৈরি করুন</h3>
+            <p class="text-xs font-medium text-slate-500 mb-3">প্রতিদিনের টার্গেট সেট করলে ১৪ ডিসেম্বর ২০২৬ থেকে মাসিক বকেয়া ও কম জমা স্বয়ংক্রিয়ভাবে হিসাব হবে</p>
+            <form onsubmit="handleAddShop(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <input
+                id="newShopName"
+                type="text"
+                placeholder="দোকানের নাম"
+                required
+                class="px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-emerald-500"
+              />
+              <input
+                id="newUserId"
+                type="text"
+                placeholder="ইউজার আইডি (যেমন: shop4)"
+                required
+                class="px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-mono focus:outline-none focus:border-emerald-500"
+              />
+              <input
+                id="newPassword"
+                type="text"
+                placeholder="পাসওয়ার্ড"
+                required
+                class="px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-mono focus:outline-none focus:border-emerald-500"
+              />
+              <input
+                id="newShopTarget"
+                type="text"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                placeholder="প্রতিদিনের টার্গেট (৳)"
+                oninput="sanitizeIntegerInput(this)"
+                class="font-num px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-bold focus:outline-none focus:border-emerald-500"
+              />
+              <button
+                type="submit"
+                class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition"
+              >
+                যোগ করুন
+              </button>
+            </form>
+            <div id="shopManageMsg" class="hidden mt-3 text-xs font-semibold px-3 py-2 rounded-lg"></div>
+          </div>
+
+          <!-- তৈরিকৃত দোকান ও প্রতিদিনের টার্গেট তালিকা -->
+          <div class="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
+            <div class="px-5 py-4 border-b border-stone-100">
+              <h3 class="text-base font-bold text-slate-800">তৈরিকৃত দোকান, প্রতিদিনের টার্গেট ও আইডির তালিকা</h3>
+            </div>
+            <div id="shopsManageList" class="divide-y divide-stone-100"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- সাধারণ ইউজারদের অগোচরে নিচের কোণায় ক্ষুদ্র এডমিন সিম্বল -->
+  <button
+    id="discreetAdminDot"
+    type="button"
+    onclick="openAdminFromDiscreetDot()"
+    aria-label="."
+    class="fixed bottom-2 right-2 z-30 w-5 h-5 rounded-full flex items-center justify-center text-[10px] leading-none text-slate-400/50 hover:text-slate-600 bg-transparent select-none focus:outline-none"
+  >
+    •
+  </button>
+
+  <!-- ডিলিট কনফার্মেশন মডাল -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 fade-in">
+      <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center text-xl font-bold mb-3">
+        ⚠️
+      </div>
+      <h4 id="confirmModalTitle" class="text-lg font-bold text-slate-900">নিশ্চিত করুন</h4>
+      <p id="confirmModalText" class="text-xs sm:text-sm text-slate-600 mt-1 mb-5">আপনি কি এটি স্থায়ীভাবে ডিলিট করতে চান?</p>
+      <div class="flex gap-2.5 justify-end">
+        <button
+          type="button"
+          onclick="closeConfirmModal()"
+          class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs sm:text-sm font-bold text-slate-700 transition"
+        >
+          বাতিল
+        </button>
+        <button
+          id="confirmModalActionBtn"
+          type="button"
+          class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs sm:text-sm font-bold text-white shadow-sm transition"
+        >
+          হ্যাঁ, ডিলিট করুন
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase Realtime Database (Compat SDK) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+  <script>
+    // আপনার Firebase প্রজেক্ট (kusumcash) কনফিগারেশন — সম্পূর্ণ অপরিবর্তিত
+    const firebaseConfig = {
+      apiKey: "AIzaSyBDENALa-4qzRKFq3ZCVHu0cyKrg2E9cxI",
+      authDomain: "kusumcash.firebaseapp.com",
+      databaseURL: "https://kusumcash-default-rtdb.firebaseio.com",
+      projectId: "kusumcash",
+      storageBucket: "kusumcash.firebasestorage.app",
+      messagingSenderId: "807943036955",
+      appId: "1:807943036955:web:700358da415a5d154b18be",
+      measurementId: "G-M01K4T2NYR"
+    };
+
+    let db = null;
+    let firebaseReady = false;
+
+    try {
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+      db = firebase.database();
+      firebaseReady = true;
+    } catch (err) {
+      console.error('Firebase init error:', err);
+      firebaseReady = false;
+    }
+
+    // PWA manifest
+        if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.log('SW registration failed:', err);
+        });
+      });
+    }
+
+    // স্টোরেজ কীসমূহ ও লাইভ ডাটাবেস রুট (অপরিবর্তিত)
+    const STORAGE_SHOPS = 'kc_app_shops_final';
+    const STORAGE_DEPOSITS = 'kc_app_deposits_final';
+    const STORAGE_EXPENSES = 'kc_app_expenses_final';
+    const STORAGE_NOTICES = 'kc_app_notices_final';
+    const STORAGE_SESSION = 'kc_app_session_final';
+    const STORAGE_CREDS = 'kc_app_saved_creds_final';
+    const STORAGE_ADMIN_PIN = 'kc_app_admin_pin_final';
+    const STORAGE_ADMIN_UNLOCKED = 'kc_app_admin_unlocked_final';
+    const STORAGE_ACTIVE_ROLE = 'kc_app_active_role_final';
+    const STORAGE_ADMIN_TAB = 'kc_app_admin_tab_final';
+    const DB_ROOT = 'kusumcash_data';
+
+    const DUE_START_DATE = '2026-12-14';
+    const DEFAULT_ADMIN_PIN = '0000';
+    const PAYMENT_METHODS = ['নগদ ক্যাশ', 'ব্যাংক ডিপোজিট', 'বিকাশ', 'পার্সেল খরচ'];
+    const BANGLA_MONTHS = [
+      'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+      'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'
+    ];
+
+    // নোটিশ স্লাইডার ও এনিমেশন স্টেট
+    let activeNoticeSlideIndex = 0;
+    let noticeAnimCounter = 0;
+    let noticeSliderTimer = null;
+
+    function sanitizeIntegerInput(inputEl) {
+      if (!inputEl) return;
+      const cleaned = String(inputEl.value || '').replace(/[^0-9]/g, '');
+      if (inputEl.value !== cleaned) {
+        inputEl.value = cleaned;
+      }
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDaysToISO(isoDate, deltaDays) {
+      const parts = String(isoDate || '').split('-').map(Number);
+      if (parts.length !== 3) return getTodayISO();
+      const dt = new Date(parts[0], parts[1] - 1, parts[2] + Number(deltaDays || 0));
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getMonthStartISO(ymStr) {
+      const parts = String(ymStr || '').split('-');
+      if (parts.length !== 2) return getTodayISO().slice(0, 8) + '01';
+      return `${parts[0]}-${parts[1]}-01`;
+    }
+
+    function getMonthEndISO(ymStr) {
+      const parts = String(ymStr || '').split('-').map(Number);
+      if (parts.length !== 2) return getTodayISO();
+      const lastDay = new Date(parts[0], parts[1], 0).getDate();
+      return `${parts[0]}-${String(parts[1]).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+    }
+
+    function getCurrentMonthYM() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      return `${y}-${m}`;
+    }
+
+    function getPreviousMonthYM(baseYM = getCurrentMonthYM()) {
+      const parts = String(baseYM || '').split('-');
+      if (parts.length !== 2) return getCurrentMonthYM();
+      let y = Number(parts[0]);
+      let m = Number(parts[1]) - 1;
+      if (m < 1) {
+        m = 12;
+        y -= 1;
+      }
+      return `${y}-${String(m).padStart(2, '0')}`;
+    }
+
+    function formatMonthLabel(ymStr) {
+      const parts = String(ymStr || '').split('-');
+      if (parts.length !== 2) return ymStr || '';
+      const monthName = BANGLA_MONTHS[Number(parts[1]) - 1] || parts[1];
+      const yearBn = Number(parts[0]).toLocaleString('bn-BD');
+      return `${monthName} ${yearBn}`;
+    }
+
+    function getCurrentYearStr() {
+      return String(new Date().getFullYear());
+    }
+
+    function formatBanglaDate(isoDate) {
+      if (!isoDate) return '';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      const day = Number(parts[2]).toLocaleString('bn-BD');
+      const month = BANGLA_MONTHS[Number(parts[1]) - 1] || parts[1];
+      const year = Number(parts[0]).toLocaleString('bn-BD');
+      return `${day} ${month} ${year}`;
+    }
+
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function compareRecordsByDateDesc(a, b) {
+      const dateA = String(a.date || '');
+      const dateB = String(b.date || '');
+      if (dateA !== dateB) {
+        return dateB.localeCompare(dateA);
+      }
+      const timeA = Number(a.createdAt || 0);
+      const timeB = Number(b.createdAt || 0);
+      if (timeA !== timeB) {
+        return timeB - timeA;
+      }
+      return String(b.id || '').localeCompare(String(a.id || ''));
+    }
+
+    const INITIAL_SHOPS = [
+      { id: '1', name: 'কুসুম বেকারী - শাখা ১', userId: 'shop1', password: '123', target: 0 },
+      { id: '2', name: 'কুসুম বেকারী - শাখা ২', userId: 'shop2', password: '123', target: 0 },
+      { id: '3', name: 'কাহাফ বেকার্স - মেইন', userId: 'shop3', password: '123', target: 0 }
+    ];
+
+    const INITIAL_DEPOSITS = [
+      {
+        id: 'd1',
+        shopId: '1',
+        shopName: 'কুসুম বেকারী - শাখা ১',
+        amount: 25000,
+        method: 'নগদ ক্যাশ',
+        trxId: '',
+        date: getTodayISO(),
+        createdAt: Date.now() - 3000,
+        verified: true
+      }
+    ];
+
+    let shops = JSON.parse(localStorage.getItem(STORAGE_SHOPS)) || INITIAL_SHOPS;
+    let deposits = JSON.parse(localStorage.getItem(STORAGE_DEPOSITS)) || INITIAL_DEPOSITS;
+    let expenses = JSON.parse(localStorage.getItem(STORAGE_EXPENSES)) || [];
+    let notices = JSON.parse(localStorage.getItem(STORAGE_NOTICES)) || [];
+    let currentManager = JSON.parse(localStorage.getItem(STORAGE_SESSION)) || null;
+    let adminPin = localStorage.getItem(STORAGE_ADMIN_PIN) || DEFAULT_ADMIN_PIN;
+    let isAdminUnlocked = localStorage.getItem(STORAGE_ADMIN_UNLOCKED) === 'true';
+    let activeRole = localStorage.getItem(STORAGE_ACTIVE_ROLE) || 'manager';
+    let currentAdminTab = localStorage.getItem(STORAGE_ADMIN_TAB) || 'overview';
+
+    let reportMode = 'month';
+    let selectedMonthYM = getCurrentMonthYM();
+    let selectedYearStr = getCurrentYearStr();
+    let rangeStartISO = getTodayISO().slice(0, 8) + '01';
+    let rangeEndISO = getTodayISO();
+
+    let managerMonthFilter = 'both';
+    let appNavStack = [];
+    let isHandlingPopState = false;
+
+    let selectedMethod = 'নগদ ক্যাশ';
+    let balanceHidden = false;
+    let selectedShopFilter = 'all';
+    let statusFilter = 'all';
+    let expenseStatusFilter = 'all';
+    let editingShopId = null;
+    let editingDepositId = null;
+
+    let logoTapCount = 0;
+    let logoTapTimer = null;
+    let cardTapCount = 0;
+    let cardTapTimer = null;
+
+    function getShopDepositOnDate(shopId, isoDate) {
+      const targetDate = String(isoDate || '').trim();
+      if (!targetDate) return 0;
+
+      const normalSum = deposits
+        .filter((d) => String(d.shopId) === String(shopId) && String(d.date || '') === targetDate)
+        .reduce((s, d) => s + Number(d.amount || 0), 0);
+
+      const parcelSum = expenses
+        .filter(
+          (x) =>
+            isExpenseApproved(x) &&
+            isManagerParcelExpense(x) &&
+            String(x.shopId) === String(shopId) &&
+            String(x.date || '') === targetDate
+        )
+        .reduce((s, x) => s + Number(x.amount || 0), 0);
+
+      return normalSum + parcelSum;
+    }
+
+    function getShopMonthlyDepositSum(shopId, ymStr) {
+      const prefix = `${String(ymStr || '').trim()}-`;
+      if (prefix.length < 8) return 0;
+
+      const normalSum = deposits
+        .filter((d) => String(d.shopId) === String(shopId) && String(d.date || '').startsWith(prefix))
+        .reduce((s, d) => s + Number(d.amount || 0), 0);
+
+      const parcelSum = expenses
+        .filter(
+          (x) =>
+            isExpenseApproved(x) &&
+            isManagerParcelExpense(x) &&
+            String(x.shopId) === String(shopId) &&
+            String(x.date || '').startsWith(prefix)
+        )
+        .reduce((s, x) => s + Number(x.amount || 0), 0);
+
+      return normalSum + parcelSum;
+    }
+
+    function getShopDailyShortfallBreakdown(shop, options = {}) {
+      const dailyTarget = Number(shop.target || 0);
+      if (dailyTarget <= 0) {
+        return { dailyTarget: 0, totalShortfall: 0, items: [] };
+      }
+
+      const todayISO = getTodayISO();
+      const minStart = options.minStartDate && options.minStartDate > DUE_START_DATE
+        ? options.minStartDate
+        : DUE_START_DATE;
+
+      const maxEnd = options.maxEndDate && options.maxEndDate < todayISO
+        ? options.maxEndDate
+        : todayISO;
+
+      if (minStart > maxEnd) {
+        return { dailyTarget, totalShortfall: 0, items: [] };
+      }
+
+      const items = [];
+      let totalShortfall = 0;
+
+      let cursor = minStart;
+      let guard = 0;
+      while (cursor <= maxEnd && guard < 366) {
+        const paidOnDay = getShopDepositOnDate(shop.id, cursor);
+        if (paidOnDay < dailyTarget) {
+          const missingAmount = dailyTarget - paidOnDay;
+          totalShortfall += missingAmount;
+          items.push({
+            date: cursor,
+            paid: paidOnDay,
+            missing: missingAmount,
+            unpaidAtAll: paidOnDay <= 0
+          });
+        }
+        cursor = addDaysToISO(cursor, 1);
+        guard += 1;
+      }
+
+      items.sort((a, b) => b.date.localeCompare(a.date));
+      return { dailyTarget, totalShortfall, items };
+    }
+
+    function getShopMonthlySummary(shop, ymStr = selectedMonthYM) {
+      const targetYM = ymStr || getCurrentMonthYM();
+      const monthlyDeposit = getShopMonthlyDepositSum(shop.id, targetYM);
+      const dailyTarget = Number(shop.target || 0);
+
+      if (dailyTarget <= 0) {
+        return {
+          ym: targetYM,
+          monthlyDeposit,
+          monthlyDue: 0,
+          dueDaysCount: 0,
+          eligibleMonth: false
+        };
+      }
+
+      const monthStart = getMonthStartISO(targetYM);
+      const monthEnd = getMonthEndISO(targetYM);
+      const effectiveStart = monthStart > DUE_START_DATE ? monthStart : DUE_START_DATE;
+      const todayISO = getTodayISO();
+      const effectiveEnd = monthEnd < todayISO ? monthEnd : todayISO;
+
+      if (effectiveStart > effectiveEnd) {
+        return {
+          ym: targetYM,
+          monthlyDeposit,
+          monthlyDue: 0,
+          dueDaysCount: 0,
+          eligibleMonth: false
+        };
+      }
+
+      const breakdown = getShopDailyShortfallBreakdown(shop, {
+        minStartDate: effectiveStart,
+        maxEndDate: effectiveEnd
+      });
+
+      return {
+        ym: targetYM,
+        monthlyDeposit,
+        monthlyDue: breakdown.totalShortfall,
+        dueDaysCount: breakdown.items.length,
+        eligibleMonth: true
+      };
+    }
+
+    function getCurrentNavSnapshot() {
+      return {
+        role: activeRole,
+        adminTab: currentAdminTab,
+        unlocked: isAdminUnlocked
+      };
+    }
+
+    function pushAppNavigation(nextState) {
+      const prev = getCurrentNavSnapshot();
+      if (
+        prev.role === nextState.role &&
+        prev.adminTab === nextState.adminTab &&
+        prev.unlocked === nextState.unlocked
+      ) {
+        return;
+      }
+
+      appNavStack.push(prev);
+      updateAdminBackButtonVisibility();
+
+      try {
+        history.pushState({ kcNav: nextState }, '', window.location.href);
+      } catch (_) {}
+    }
+
+    function updateAdminBackButtonVisibility() {
+      const backBtn = document.getElementById('adminBackBtn');
+      if (!backBtn) return;
+      if (activeRole === 'admin' && isAdminUnlocked && appNavStack.length > 0) {
+        backBtn.classList.remove('hidden');
+        backBtn.classList.add('inline-flex');
+      } else {
+        backBtn.classList.add('hidden');
+        backBtn.classList.remove('inline-flex');
+      }
+    }
+
+    function applyNavigationState(navState) {
+      activeRole = navState.role === 'admin' ? 'admin' : 'manager';
+      currentAdminTab = ['overview', 'expenses', 'shops'].includes(navState.adminTab) ? navState.adminTab : 'overview';
+      if (typeof navState.unlocked === 'boolean') {
+        isAdminUnlocked = navState.unlocked;
+        localStorage.setItem(STORAGE_ADMIN_UNLOCKED, String(isAdminUnlocked));
+      }
+      localStorage.setItem(STORAGE_ACTIVE_ROLE, activeRole);
+      localStorage.setItem(STORAGE_ADMIN_TAB, currentAdminTab);
+      applyActiveRoleUI();
+    }
+
+    function goBackInApp() {
+      if (appNavStack.length > 0) {
+        const previous = appNavStack.pop();
+        applyNavigationState(previous);
+        updateAdminBackButtonVisibility();
+      } else {
+        switchRole('manager');
+      }
+    }
+
+    window.addEventListener('popstate', () => {
+      if (isHandlingPopState) return;
+      if (appNavStack.length > 0) {
+        isHandlingPopState = true;
+        const previous = appNavStack.pop();
+        applyNavigationState(previous);
+        updateAdminBackButtonVisibility();
+        setTimeout(() => {
+          isHandlingPopState = false;
+        }, 50);
+      }
+    });
+
+    function updateSyncBadge(text, isOnline = true) {
+      const badge = document.getElementById('syncStatusBadge');
+      if (!badge) return;
+      badge.textContent = text;
+      badge.className = isOnline
+        ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300'
+        : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
+    }
+
+    function saveAll() {
+      localStorage.setItem(STORAGE_SHOPS, JSON.stringify(shops));
+      localStorage.setItem(STORAGE_DEPOSITS, JSON.stringify(deposits));
+      localStorage.setItem(STORAGE_EXPENSES, JSON.stringify(expenses));
+      localStorage.setItem(STORAGE_NOTICES, JSON.stringify(notices));
+      localStorage.setItem(STORAGE_ADMIN_PIN, adminPin);
+
+      if (firebaseReady && db) {
+        updateSyncBadge('সিঙ্ক হচ্ছে...', true);
+        db.ref(DB_ROOT).set({
+          shops: shops,
+          deposits: deposits,
+          expenses: expenses,
+          notices: notices,
+          adminPin: adminPin,
+          updatedAt: Date.now()
+        }).then(() => {
+          updateSyncBadge('লাইভ অনলাইন', true);
+        }).catch((err) => {
+          console.error('Firebase write error:', err);
+          updateSyncBadge('লোকাল সেভ', false);
+        });
+      }
+    }
+
+    function initRealtimeSync() {
+      if (!firebaseReady || !db) {
+        updateSyncBadge('লোকাল মোড', false);
+        return;
+      }
+
+      const dataRef = db.ref(DB_ROOT);
+      dataRef.on('value', (snapshot) => {
+        const val = snapshot.val();
+        if (val && Array.isArray(val.shops) && val.shops.length > 0) {
+          shops = val.shops;
+          deposits = Array.isArray(val.deposits) ? val.deposits : [];
+          expenses = Array.isArray(val.expenses) ? val.expenses : [];
+          notices = Array.isArray(val.notices) ? val.notices : [];
+          if (val.adminPin && String(val.adminPin).trim().length >= 4) {
+            adminPin = String(val.adminPin).trim();
+            localStorage.setItem(STORAGE_ADMIN_PIN, adminPin);
+          }
+          localStorage.setItem(STORAGE_SHOPS, JSON.stringify(shops));
+          localStorage.setItem(STORAGE_DEPOSITS, JSON.stringify(deposits));
+          localStorage.setItem(STORAGE_EXPENSES, JSON.stringify(expenses));
+          localStorage.setItem(STORAGE_NOTICES, JSON.stringify(notices));
+          updateSyncBadge('লাইভ অনলাইন', true);
+
+          if (activeRole === 'manager') {
+            renderManagerView();
+          } else if (activeRole === 'admin' && isAdminUnlocked) {
+            renderAdminDashboard();
+          }
+        } else {
+          dataRef.set({
+            shops: shops,
+            deposits: deposits,
+            expenses: expenses,
+            notices: notices,
+            adminPin: adminPin,
+            updatedAt: Date.now()
+          }).then(() => {
+            updateSyncBadge('লাইভ অনলাইন', true);
+          }).catch((err) => {
+            console.error('Firebase initial seed error:', err);
+            updateSyncBadge('Rules চেক করুন', false);
+          });
+        }
+      }, (error) => {
+        console.error('Firebase listener error:', error);
+        updateSyncBadge('লোকাল মোড', false);
+      });
+    }
+
+    function formatBDT(num) {
+      return '৳ ' + Number(num || 0).toLocaleString('bn-BD');
+    }
+
+    function openConfirmModal(title, text, onConfirm) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalText').textContent = text;
+      const btn = document.getElementById('confirmModalActionBtn');
+      btn.onclick = () => {
+        closeConfirmModal();
+        onConfirm();
+      };
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+    }
+
+    function updateExpenseNotificationBadge() {
+      const badge = document.getElementById('expenseTabNotifBadge');
+      if (!badge) return;
+      const pendingCount = expenses.filter((x) => !isExpenseApproved(x)).length;
+      if (pendingCount > 0) {
+        badge.textContent = pendingCount.toLocaleString('bn-BD');
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    // ==================== প্রিমিয়াম স্টিকি নোটিশ স্লাইডার ====================
+    function populateNoticeTargetOptions() {
+      const select = document.getElementById('noticeTargetSelect');
+      if (!select) return;
+      const prevVal = select.value || 'all';
+      select.innerHTML =
+        `<option value="all">সকল দোকান / সব ইউজার</option>` +
+        shops
+          .map(
+            (s) =>
+              `<option value="${escapeHTML(s.id)}">${escapeHTML(s.name)} (${escapeHTML(s.userId)})</option>`
+          )
+          .join('');
+      if ([...select.options].some((o) => o.value === prevVal)) {
+        select.value = prevVal;
+      }
+    }
+
+    function handleAddNotice(e) {
+      e.preventDefault();
+      const targetShopId = document.getElementById('noticeTargetSelect').value || 'all';
+      const title = document.getElementById('noticeTitleInput').value.trim();
+      const message = document.getElementById('noticeMessageInput').value.trim();
+      const msgEl = document.getElementById('noticeManageMsg');
+
+      if (!title || !message) return;
+
+      const targetShop = shops.find((s) => String(s.id) === String(targetShopId));
+      const targetLabel = targetShopId === 'all' ? 'সকল দোকান' : (targetShop ? targetShop.name : 'নির্দিষ্ট দোকান');
+
+      notices.unshift({
+        id: 'ntc_' + Date.now(),
+        targetShopId: targetShopId,
+        targetLabel: targetLabel,
+        title: title,
+        message: message,
+        date: getTodayISO(),
+        createdAt: Date.now()
+      });
+
+      saveAll();
+      document.getElementById('noticeTitleInput').value = '';
+      document.getElementById('noticeMessageInput').value = '';
+
+      msgEl.textContent = 'নোটিশ সফলভাবে প্রকাশ করা হয়েছে!';
+      msgEl.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200';
+      msgEl.classList.remove('hidden');
+      setTimeout(() => msgEl.classList.add('hidden'), 3000);
+
+      activeNoticeSlideIndex = 0;
+      renderAdminNoticesList();
+      renderManagerNotices();
+    }
+
+    function deleteNotice(id) {
+      openConfirmModal(
+        'নোটিশ ডিলিট করুন',
+        'আপনি কি নিশ্চিতভাবে এই নোটিশটি ডিলিট করতে চান?',
+        () => {
+          notices = notices.filter((n) => n.id !== id);
+          activeNoticeSlideIndex = 0;
+          saveAll();
+          renderAdminNoticesList();
+          renderManagerNotices();
+        }
+      );
+    }
+
+    function renderAdminNoticesList() {
+      const container = document.getElementById('adminNoticesList');
+      if (!container) return;
+
+      if (!notices || notices.length === 0) {
+        container.innerHTML = `<p class="text-xs text-stone-400">এখনো কোনো নোটিশ প্রকাশ করা হয়নি।</p>`;
+        return;
+      }
+
+      container.innerHTML = notices
+        .map(
+          (n) => `
+        <div class="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80 flex items-start justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-bold text-slate-900">${escapeHTML(n.title)}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-800">
+                ${escapeHTML(n.targetLabel || 'সকল দোকান')}
+              </span>
+            </div>
+            <p class="text-xs text-slate-700 leading-relaxed">${escapeHTML(n.message)}</p>
+            <span class="block text-[10px] text-stone-500">${formatBanglaDate(n.date)}</span>
+          </div>
+          <button
+            type="button"
+            onclick="deleteNotice('${n.id}')"
+            class="shrink-0 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[11px] font-bold transition"
+          >
+            ডিলিট
+          </button>
+        </div>
+      `
+        )
+        .join('');
+    }
+
+    function getRelevantManagerNotices() {
+      if (!currentManager) return [];
+      return notices.filter(
+        (n) => n.targetShopId === 'all' || String(n.targetShopId) === String(currentManager.id)
+      );
+    }
+
+    // স্মুথ ক্রস-ফেড করে নোটিশ পরিবর্তনের ফাংশন (সঠিক id: managerNoticesContainer)
+    function switchNoticeSmoothly(newIndex) {
+      const container = document.getElementById('managerNoticesContainer');
+      if (!container) {
+        activeNoticeSlideIndex = newIndex;
+        noticeAnimCounter = (noticeAnimCounter + 1) % 4;
+        renderManagerNotices(false);
+        return;
+      }
+      // ১. প্রথমে পুরোনো নোটিশটি আলতো করে গায়েব হবে
+      container.classList.add('notice-exiting');
+
+      // ২. ঠিক ৫৫০ মিলিসেকেন্ড পর নতুন নোটিশটি স্মুথলি আসবে
+      setTimeout(() => {
+        activeNoticeSlideIndex = newIndex;
+        noticeAnimCounter = (noticeAnimCounter + 1) % 4;
+        renderManagerNotices(false);
+        container.classList.remove('notice-exiting');
+      }, 550);
+    }
+
+    function stepNoticeSlide(delta) {
+      const relevant = getRelevantManagerNotices();
+      if (relevant.length === 0) return;
+      const nextIndex = relevant.length > 1
+        ? (activeNoticeSlideIndex + delta + relevant.length) % relevant.length
+        : activeNoticeSlideIndex;
+      switchNoticeSmoothly(nextIndex);
+    }
+
+    function goToNoticeSlide(idx) {
+      const relevant = getRelevantManagerNotices();
+      if (relevant.length === 0) return;
+      switchNoticeSmoothly(idx % relevant.length);
+    }
+
+    function renderManagerNotices(restartTimer = true) {
+      const container = document.getElementById('managerNoticesContainer');
+      if (!container) return;
+
+      const relevantNotices = getRelevantManagerNotices();
+      if (relevantNotices.length === 0) {
+        container.classList.add('hidden');
+        container.innerHTML = '';
+        if (noticeSliderTimer) {
+          clearInterval(noticeSliderTimer);
+          noticeSliderTimer = null;
+        }
+        return;
+      }
+
+      if (activeNoticeSlideIndex >= relevantNotices.length) {
+        activeNoticeSlideIndex = 0;
+      }
+
+      const n = relevantNotices[activeNoticeSlideIndex];
+      const animClass = `notice-anim-${noticeAnimCounter % 4}`;
+      const hasMultiple = relevantNotices.length > 1;
+
+      container.classList.remove('hidden');
+      container.innerHTML = `
+        <div class="${animClass} notice-shimmer notice-glow relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-teal-950 to-slate-900 text-white border border-amber-400/45 px-2.5 pt-2 pb-0.5 sm:px-3 sm:pt-2 sm:pb-1">
+          <!-- উপরের কমপ্যাক্ট হেডার রো (মাইক + নোটিশ ব্যাজ + তারিখ একই লাইনে) -->
+          <div class="flex items-center justify-between gap-2 pb-1 mb-1 border-b border-white/25">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="notice-mic-wrap shrink-0">
+                <div class="notice-bell-funny w-8 h-8 rounded-lg bg-gradient-to-br from-amber-300 via-amber-400 to-orange-500 text-slate-950 flex items-center justify-center text-base shadow-sm">
+                  📢
+                </div>
+              </div>
+              <span class="notice-badge-highlight text-[10px] sm:text-[11px] font-extrabold tracking-wide px-2 py-0.5 rounded-full border shrink-0">
+                নোটিশ
+              </span>
+              ${hasMultiple ? `
+                <span class="font-num text-[10px] sm:text-[11px] font-semibold text-white/70 shrink-0">
+                  ${(activeNoticeSlideIndex + 1).toLocaleString('bn-BD')}/${relevantNotices.length.toLocaleString('bn-BD')}
+                </span>
+              ` : ''}
+            </div>
+            <span class="text-[10px] sm:text-[11px] font-medium text-white/75 shrink-0">${formatBanglaDate(n.date)}</span>
+          </div>
+
+          <!-- ফুল-উইডথ কন্টেন্ট সেকশন -->
+          <div class="w-full">
+            <h3 class="text-xs sm:text-sm font-extrabold text-amber-300 leading-snug tracking-tight mb-0.5">${escapeHTML(String(n.title || '').trim())}</h3>
+            <p class="text-[11.5px] sm:text-xs font-medium text-slate-100 leading-snug whitespace-pre-line">${escapeHTML(String(n.message || '').trim())}</p>
+          </div>
+
+          ${hasMultiple ? `
+            <div class="flex items-center justify-between mt-1 pt-0.5 border-t border-white/25">
+              <div class="flex items-center gap-1.5">
+                ${relevantNotices.map((_, i) => `
+                  <button
+                    type="button"
+                    onclick="goToNoticeSlide(${i})"
+                    aria-label="নোটিশ ${i + 1}"
+                    class="h-1.5 rounded-full transition-all ${i === activeNoticeSlideIndex ? 'w-6 notice-dot-active' : 'w-1.5 bg-white/30 hover:bg-white/60'}"
+                  ></button>
+                `).join('')}
+              </div>
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  onclick="stepNoticeSlide(-1)"
+                  class="text-white/80 hover:text-amber-300 text-base leading-none font-bold px-1 py-0 transition"
+                >‹</button>
+                <button
+                  type="button"
+                  onclick="stepNoticeSlide(1)"
+                  class="text-white/80 hover:text-amber-300 text-base leading-none font-bold px-1 py-0 transition"
+                >›</button>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      if (restartTimer) {
+        if (noticeSliderTimer) {
+          clearInterval(noticeSliderTimer);
+          noticeSliderTimer = null;
+        }
+        if (relevantNotices.length > 1) {
+          noticeSliderTimer = setInterval(() => {
+            if (activeRole === 'manager' && currentManager) {
+              stepNoticeSlide(1);
+            }
+          }, 8000);
+        }
+      }
+    }
+
+    function populateYearOptions() {
+      const yearSelect = document.getElementById('selectedYearSelect');
+      if (!yearSelect) return;
+
+      const yearSet = new Set([getCurrentYearStr()]);
+      deposits.forEach((d) => {
+        const y = String(d.date || '').slice(0, 4);
+        if (/^\d{4}$/.test(y)) yearSet.add(y);
+      });
+      expenses.forEach((x) => {
+        const y = String(x.date || '').slice(0, 4);
+        if (/^\d{4}$/.test(y)) yearSet.add(y);
+      });
+
+      const currentNum = Number(getCurrentYearStr());
+      for (let y = currentNum - 3; y <= currentNum + 1; y++) {
+        yearSet.add(String(y));
+      }
+
+      const sortedYears = Array.from(yearSet).sort((a, b) => Number(b) - Number(a));
+      if (!sortedYears.includes(selectedYearStr)) {
+        selectedYearStr = sortedYears[0] || getCurrentYearStr();
+      }
+
+      yearSelect.innerHTML = sortedYears
+        .map(
+          (yr) =>
+            `<option value="${yr}" ${yr === selectedYearStr ? 'selected' : ''}>${Number(yr).toLocaleString('bn-BD')} সাল</option>`
+        )
+        .join('');
+    }
+
+    function applyReportModeUI() {
+      const mBtn = document.getElementById('modeMonthBtn');
+      const yBtn = document.getElementById('modeYearBtn');
+      const rBtn = document.getElementById('modeRangeBtn');
+
+      const mBox = document.getElementById('monthSelectorBox');
+      const yBox = document.getElementById('yearSelectorBox');
+      const rBox = document.getElementById('rangeSelectorBox');
+
+      if (!mBtn || !yBtn || !rBtn) return;
+
+      const activeClass = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition';
+      const inactiveClass = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+
+      mBtn.className = reportMode === 'month' ? activeClass : inactiveClass;
+      yBtn.className = reportMode === 'year' ? activeClass : inactiveClass;
+      rBtn.className = reportMode === 'range' ? activeClass : inactiveClass;
+
+      mBox.classList.toggle('hidden', reportMode !== 'month');
+      yBox.classList.toggle('hidden', reportMode !== 'year');
+      rBox.classList.toggle('hidden', reportMode !== 'range');
+
+      const mInput = document.getElementById('selectedMonthInput');
+      if (mInput && !mInput.value) mInput.value = selectedMonthYM;
+
+      const startInput = document.getElementById('rangeStartDate');
+      const endInput = document.getElementById('rangeEndDate');
+      if (startInput && !startInput.value) startInput.value = rangeStartISO;
+      if (endInput && !endInput.value) endInput.value = rangeEndISO;
+
+      populateYearOptions();
+    }
+
+    function setReportMode(mode) {
+      reportMode = ['month', 'year', 'range'].includes(mode) ? mode : 'month';
+      applyReportModeUI();
+      renderOverview();
+    }
+
+    function handleMonthChange(ymValue) {
+      selectedMonthYM = ymValue || getCurrentMonthYM();
+      renderOverview();
+    }
+
+    function handleYearChange(yrValue) {
+      selectedYearStr = yrValue || getCurrentYearStr();
+      renderOverview();
+    }
+
+    function handleRangeChange() {
+      const startInput = document.getElementById('rangeStartDate');
+      const endInput = document.getElementById('rangeEndDate');
+      if (startInput && startInput.value) rangeStartISO = startInput.value;
+      if (endInput && endInput.value) rangeEndISO = endInput.value;
+      renderOverview();
+    }
+
+    function isDateInSelectedPeriod(isoDate) {
+      const dStr = String(isoDate || '').trim();
+      if (!dStr) return false;
+
+      if (reportMode === 'month') {
+        return dStr.startsWith(selectedMonthYM);
+      }
+      if (reportMode === 'year') {
+        return dStr.startsWith(selectedYearStr);
+      }
+      if (reportMode === 'range') {
+        let startD = rangeStartISO;
+        let endD = rangeEndISO;
+        if (startD && endD && startD > endD) {
+          const temp = startD;
+          startD = endD;
+          endD = temp;
+        }
+        if (startD && dStr < startD) return false;
+        if (endD && dStr > endD) return false;
+        return true;
+      }
+      return true;
+    }
+
+    function applyAdminTabVisuals() {
+      const ovBtn = document.getElementById('tabOverviewBtn');
+      const expBtn = document.getElementById('tabExpensesBtn');
+      const shBtn = document.getElementById('tabShopsBtn');
+
+      const ovTab = document.getElementById('adminOverviewTab');
+      const expTab = document.getElementById('adminExpensesTab');
+      const shTab = document.getElementById('adminShopsTab');
+
+      const activeClass = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white transition inline-flex items-center gap-1.5';
+      const inactiveClass = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-1.5';
+
+      if (currentAdminTab === 'shops') {
+        ovBtn.className = inactiveClass;
+        expBtn.className = inactiveClass;
+        shBtn.className = activeClass;
+
+        ovTab.classList.add('hidden');
+        expTab.classList.add('hidden');
+        shTab.classList.remove('hidden');
+      } else if (currentAdminTab === 'expenses') {
+        ovBtn.className = inactiveClass;
+        expBtn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-rose-600 text-white transition inline-flex items-center gap-1.5';
+        shBtn.className = inactiveClass;
+
+        ovTab.classList.add('hidden');
+        expTab.classList.remove('hidden');
+        shTab.classList.add('hidden');
+      } else {
+        currentAdminTab = 'overview';
+        ovBtn.className = activeClass;
+        expBtn.className = inactiveClass;
+        shBtn.className = inactiveClass;
+
+        ovTab.classList.remove('hidden');
+        expTab.classList.add('hidden');
+        shTab.classList.add('hidden');
+      }
+
+      updateExpenseNotificationBadge();
+    }
+
+    function applyActiveRoleUI() {
+      const mPanel = document.getElementById('managerPanel');
+      const aPanel = document.getElementById('adminPanel');
+      const adminTopBar = document.getElementById('adminTopBar');
+      const lockCard = document.getElementById('adminLockCard');
+      const dash = document.getElementById('adminDashboard');
+      const dot = document.getElementById('discreetAdminDot');
+
+      if (activeRole === 'admin') {
+        mPanel.classList.add('hidden');
+        aPanel.classList.remove('hidden');
+        if (dot) dot.classList.add('hidden');
+
+        if (isAdminUnlocked) {
+          adminTopBar.classList.remove('hidden');
+          lockCard.classList.add('hidden');
+          dash.classList.remove('hidden');
+          if (!document.getElementById('expenseDate').value) {
+            document.getElementById('expenseDate').value = getTodayISO();
+          }
+          applyReportModeUI();
+          applyAdminTabVisuals();
+          renderAdminDashboard();
+        } else {
+          adminTopBar.classList.add('hidden');
+          lockCard.classList.remove('hidden');
+          dash.classList.add('hidden');
+        }
+      } else {
+        activeRole = 'manager';
+        localStorage.setItem(STORAGE_ACTIVE_ROLE, 'manager');
+        adminTopBar.classList.add('hidden');
+        aPanel.classList.add('hidden');
+        mPanel.classList.remove('hidden');
+        if (dot) dot.classList.remove('hidden');
+        renderManagerView();
+      }
+
+      updateAdminBackButtonVisibility();
+    }
+
+    function switchRole(role) {
+      const nextRole = role === 'admin' ? 'admin' : 'manager';
+      pushAppNavigation({
+        role: nextRole,
+        adminTab: currentAdminTab,
+        unlocked: isAdminUnlocked
+      });
+      activeRole = nextRole;
+      localStorage.setItem(STORAGE_ACTIVE_ROLE, activeRole);
+      applyActiveRoleUI();
+    }
+
+    function openAdminFromDiscreetDot() {
+      switchRole('admin');
+    }
+
+    function triggerAdminFromTripleTap() {
+      logoTapCount = 0;
+      cardTapCount = 0;
+      clearTimeout(logoTapTimer);
+      clearTimeout(cardTapTimer);
+      switchRole('admin');
+    }
+
+    function handleSecretLogoTap(event) {
+      if (event) event.stopPropagation();
+      logoTapCount += 1;
+      clearTimeout(logoTapTimer);
+      if (logoTapCount >= 3) {
+        triggerAdminFromTripleTap();
+        return;
+      }
+      logoTapTimer = setTimeout(() => {
+        logoTapCount = 0;
+      }, 900);
+    }
+
+    function handleCardTripleTap(event) {
+      const target = event && event.target;
+      if (target && target.closest('input, button, label, a')) {
+        return;
+      }
+      cardTapCount += 1;
+      clearTimeout(cardTapTimer);
+      if (cardTapCount >= 3) {
+        triggerAdminFromTripleTap();
+        return;
+      }
+      cardTapTimer = setTimeout(() => {
+        cardTapCount = 0;
+      }, 900);
+    }
+
+    function renderManagerTargetStatus() {
+      const targetCard = document.getElementById('managerTargetCard');
+      if (!targetCard) return;
+
+      if (!currentManager) {
+        targetCard.classList.add('hidden');
+        return;
+      }
+
+      const freshShop = shops.find((s) => String(s.id) === String(currentManager.id)) || currentManager;
+      const todayISO = getTodayISO();
+      const todayPaid = getShopDepositOnDate(freshShop.id, todayISO);
+      const { dailyTarget, totalShortfall, items } = getShopDailyShortfallBreakdown(freshShop);
+
+      targetCard.classList.remove('hidden');
+      document.getElementById('mgrDailyTargetAmount').textContent =
+        dailyTarget > 0 ? formatBDT(dailyTarget) : 'সেট নেই';
+      document.getElementById('mgrTodayDateBn').textContent = formatBanglaDate(todayISO);
+      document.getElementById('mgrTodayDepositAmount').textContent = formatBDT(todayPaid);
+
+      const reminderBox = document.getElementById('mgrReminderBox');
+      const shortfallListEl = document.getElementById('mgrShortfallDatesList');
+      const statusNoteEl = document.getElementById('mgrTargetStatusNote');
+
+      if (dailyTarget <= 0) {
+        reminderBox.classList.add('hidden');
+        statusNoteEl.textContent = 'এই শাখার প্রতিদিনের টার্গেট এখনো সেট করা হয়নি।';
+        statusNoteEl.className = 'text-[11px] font-semibold text-teal-700';
+        return;
+      }
+
+      if (items.length > 0) {
+        reminderBox.classList.remove('hidden');
+        document.getElementById('mgrTotalShortfallBadge').textContent = `মোট বকেয়া/কম: ${formatBDT(totalShortfall)}`;
+        shortfallListEl.innerHTML = items
+          .map(
+            (row) => `
+          <div class="bg-white border border-rose-200/80 rounded-lg px-3 py-2 flex items-center justify-between gap-2 text-xs">
+            <div>
+              <strong class="text-slate-900 block font-semibold">${formatBanglaDate(row.date)}</strong>
+              <span class="text-[11px] font-medium text-slate-600">
+                ${row.unpaidAtAll ? 'টাকা দেওয়া হয়নি' : `দেওয়া হয়েছে: ${formatBDT(row.paid)}`}
+              </span>
+            </div>
+            <div class="text-right">
+              <strong class="font-num text-rose-700 font-extrabold block">${formatBDT(row.missing)} কম</strong>
+              <span class="text-[10px] font-bold text-rose-600">পরিশোধ করুন</span>
+            </div>
+          </div>
+        `
+          )
+          .join('');
+        statusNoteEl.textContent = `১৪ ডিসেম্বর ২০২৬ থেকে মোট ${items.length.toLocaleString('bn-BD')} দিনের টার্গেট বাকি/কম রয়েছে।`;
+        statusNoteEl.className = 'text-[11px] font-bold text-rose-700';
+      } else {
+        reminderBox.classList.add('hidden');
+        statusNoteEl.textContent = `✓ ১৪ ডিসেম্বর ২০২৬ থেকে প্রতিদিনের ${formatBDT(dailyTarget)} টার্গেট ঠিক আছে—কোনো বকেয়া নেই।`;
+        statusNoteEl.className = 'text-[11px] font-bold text-emerald-800';
+      }
+    }
+
+    function setManagerMonthFilter(filterKey) {
+      managerMonthFilter = ['both', 'current', 'prev'].includes(filterKey) ? filterKey : 'both';
+      document.querySelectorAll('.mgr-month-pill').forEach((btn) => {
+        const isActive = btn.dataset.mgrMonth === managerMonthFilter;
+        btn.className = isActive
+          ? 'mgr-month-pill px-3 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white transition'
+          : 'mgr-month-pill px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition';
+      });
+      renderManagerTwoMonthsReport();
+    }
+
+    function renderManagerTwoMonthsReport() {
+      const twoMonthsCard = document.getElementById('managerTwoMonthsCard');
+      if (!twoMonthsCard) return;
+
+      if (!currentManager) {
+        twoMonthsCard.classList.add('hidden');
+        return;
+      }
+
+      twoMonthsCard.classList.remove('hidden');
+
+      const currYM = getCurrentMonthYM();
+      const prevYM = getPreviousMonthYM(currYM);
+      const currLabel = formatMonthLabel(currYM);
+      const prevLabel = formatMonthLabel(prevYM);
+
+      document.getElementById('mgrCurrentMonthLabel').textContent = `${currLabel} (চলতি মাস)`;
+      document.getElementById('mgrPrevMonthLabel').textContent = `${prevLabel} (আগের মাস)`;
+      document.getElementById('mgrFilterCurrentBtn').textContent = currLabel;
+      document.getElementById('mgrFilterPrevBtn').textContent = prevLabel;
+
+      const shopDeposits = deposits.filter((d) => String(d.shopId) === String(currentManager.id));
+      const shopApprovedParcels = expenses.filter(
+        (x) =>
+          isExpenseApproved(x) &&
+          isManagerParcelExpense(x) &&
+          String(x.shopId) === String(currentManager.id)
+      );
+
+      const currDepositsSum = shopDeposits
+        .filter((d) => String(d.date || '').startsWith(currYM))
+        .reduce((s, d) => s + Number(d.amount || 0), 0);
+      const currParcelsSum = shopApprovedParcels
+        .filter((x) => String(x.date || '').startsWith(currYM))
+        .reduce((s, x) => s + Number(x.amount || 0), 0);
+
+      const prevDepositsSum = shopDeposits
+        .filter((d) => String(d.date || '').startsWith(prevYM))
+        .reduce((s, d) => s + Number(d.amount || 0), 0);
+      const prevParcelsSum = shopApprovedParcels
+        .filter((x) => String(x.date || '').startsWith(prevYM))
+        .reduce((s, x) => s + Number(x.amount || 0), 0);
+
+      document.getElementById('mgrCurrentMonthTotal').textContent = formatBDT(currDepositsSum + currParcelsSum);
+      document.getElementById('mgrPrevMonthTotal').textContent = formatBDT(prevDepositsSum + prevParcelsSum);
+
+      const combinedItems = [
+        ...shopDeposits.map((d) => ({
+          id: d.id,
+          date: d.date,
+          createdAt: d.createdAt || 0,
+          amount: Number(d.amount || 0),
+          title: d.method || 'জমা',
+          subtitle: d.trxId ? `TrxID: ${d.trxId}` : '',
+          verified: Boolean(d.verified),
+          isExpense: false
+        })),
+        ...shopApprovedParcels.map((x) => ({
+          id: x.id,
+          date: x.date,
+          createdAt: x.createdAt || 0,
+          amount: Number(x.amount || 0),
+          title: x.title || 'পার্সেল খরচ',
+          subtitle: 'অনুমোদিত পার্সেল খরচ',
+          verified: true,
+          isExpense: true
+        }))
+      ].filter((item) => {
+        const dStr = String(item.date || '');
+        if (managerMonthFilter === 'current') return dStr.startsWith(currYM);
+        if (managerMonthFilter === 'prev') return dStr.startsWith(prevYM);
+        return dStr.startsWith(currYM) || dStr.startsWith(prevYM);
+      });
+
+      combinedItems.sort(compareRecordsByDateDesc);
+
+      document.getElementById('managerTwoMonthsCount').textContent = `${combinedItems.length.toLocaleString('bn-BD')} টি`;
+
+      const listEl = document.getElementById('managerTwoMonthsList');
+      if (combinedItems.length === 0) {
+        listEl.innerHTML = `
+          <div class="py-6 px-4 text-center">
+            <p class="text-xs font-semibold text-slate-500">নির্বাচিত সময়ে এই শাখার কোনো হিসাব পাওয়া যায়নি।</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = combinedItems
+        .map(
+          (item) => `
+        <div class="p-3.5 flex items-center justify-between gap-3 bg-white hover:bg-slate-50/70 transition">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs sm:text-sm font-bold text-slate-900">${escapeHTML(item.title)}</span>
+              <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full shadow-xs ${
+                item.isExpense
+                  ? 'bg-gradient-to-r from-rose-600 to-red-600 text-white'
+                  : item.verified
+                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white'
+                  : 'bg-[#FF0000] text-white'
+              }">
+                ${item.isExpense ? 'পার্সেল খরচ' : item.verified ? '✓ অনুমোদিত' : '⏳ অপেক্ষমাণ'}
+              </span>
+            </div>
+            <div class="text-[11px] font-medium text-slate-500 mt-0.5">
+              ${formatBanglaDate(item.date)}
+              ${item.subtitle ? ` • <span class="font-mono text-slate-700">${escapeHTML(item.subtitle)}</span>` : ''}
+            </div>
+          </div>
+          <strong class="font-num text-sm font-extrabold whitespace-nowrap ${
+            item.isExpense ? 'text-rose-600' : 'text-emerald-700'
+          }">
+            ${item.isExpense ? '- ' : '+ '}${formatBDT(item.amount)}
+          </strong>
+        </div>
+      `
+        )
+        .join('');
+    }
+
+    function renderManagerView() {
+      const loginCard = document.getElementById('managerLoginCard');
+      const depositCard = document.getElementById('managerDepositCard');
+      const savedCreds = JSON.parse(localStorage.getItem(STORAGE_CREDS));
+
+      if (savedCreds && !document.getElementById('loginUserId').value) {
+        document.getElementById('loginUserId').value = savedCreds.userId || '';
+      }
+
+      if (currentManager) {
+        const freshShop = shops.find((s) => s.id === currentManager.id);
+        if (!freshShop) {
+          handleManagerLogout();
+          return;
+        }
+        currentManager = freshShop;
+        loginCard.classList.add('hidden');
+        depositCard.classList.remove('hidden');
+        document.getElementById('activeShopName').textContent = freshShop.name;
+        document.getElementById('activeShopMeta').textContent = `ইউজার আইডি: ${freshShop.userId}`;
+        if (!document.getElementById('depositDate').value) {
+          document.getElementById('depositDate').value = getTodayISO();
+        }
+        applyManagerMethodFieldUI();
+        renderManagerNotices();
+        renderManagerTargetStatus();
+        renderManagerTwoMonthsReport();
+      } else {
+        loginCard.classList.remove('hidden');
+        depositCard.classList.add('hidden');
+        document.getElementById('managerNoticesContainer').classList.add('hidden');
+        document.getElementById('managerTargetCard').classList.add('hidden');
+        document.getElementById('managerTwoMonthsCard').classList.add('hidden');
+      }
+    }
+
+    function handleManagerLogin(e) {
+      e.preventDefault();
+      const uid = document.getElementById('loginUserId').value.trim();
+      const pass = document.getElementById('loginPassword').value;
+      const errEl = document.getElementById('loginError');
+
+      const found = shops.find(
+        (s) => s.userId.toLowerCase() === uid.toLowerCase() && s.password === pass
+      );
+
+      if (found) {
+        errEl.classList.add('hidden');
+        currentManager = found;
+        localStorage.setItem(STORAGE_SESSION, JSON.stringify(found));
+        localStorage.setItem(STORAGE_CREDS, JSON.stringify({ userId: found.userId, password: found.password }));
+        document.getElementById('depositDate').value = getTodayISO();
+        selectMethod('নগদ ক্যাশ');
+        renderManagerView();
+      } else {
+        errEl.textContent = 'ইউজার আইডি বা পাসওয়ার্ড সঠিক নয়!';
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function handleManagerLogout() {
+      currentManager = null;
+      localStorage.removeItem(STORAGE_SESSION);
+      document.getElementById('depositSuccessBox').classList.add('hidden');
+      document.getElementById('depositForm').classList.remove('hidden');
+      renderManagerView();
+    }
+
+    function applyManagerMethodFieldUI() {
+      const trxGroup = document.getElementById('trxFieldGroup');
+      const trxLabel = document.getElementById('trxFieldLabel');
+      const trxInput = document.getElementById('depositTrxId');
+      const submitBtn = document.getElementById('managerSubmitBtn');
+
+      if (selectedMethod === 'নগদ ক্যাশ') {
+        trxGroup.classList.add('hidden');
+        trxInput.required = false;
+        trxInput.value = '';
+        if (submitBtn) submitBtn.textContent = 'জমা নিশ্চিত করুন';
+      } else if (selectedMethod === 'পার্সেল খরচ') {
+        trxGroup.classList.remove('hidden');
+        trxInput.required = true;
+        if (trxLabel) trxLabel.textContent = 'খরচের খাত লিখুন *';
+        trxInput.placeholder = 'খরচের খাত লিখুন (যেমন: পার্সেল কুরিয়ার / চার্জ)';
+        if (submitBtn) submitBtn.textContent = 'পার্সেল খরচ পাঠান';
+      } else {
+        trxGroup.classList.remove('hidden');
+        trxInput.required = true;
+        if (trxLabel) trxLabel.textContent = 'ট্রানজেকশন আইডি / স্লিপ নম্বর *';
+        trxInput.placeholder = 'যেমন: TRX8923410 বা ব্যাংক স্লিপ নং';
+        if (submitBtn) submitBtn.textContent = 'জমা নিশ্চিত করুন';
+      }
+    }
+
+    function selectMethod(methodName) {
+      selectedMethod = methodName;
+      document.querySelectorAll('.method-btn').forEach((btn) => {
+        const isActive = btn.dataset.method === methodName;
+        btn.className = isActive
+          ? 'method-btn p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 text-xs sm:text-sm font-bold text-left flex items-center gap-2 transition'
+          : 'method-btn p-3 rounded-xl border border-stone-200 bg-white text-stone-600 hover:bg-stone-100 text-xs sm:text-sm font-semibold text-left flex items-center gap-2 transition';
+      });
+      applyManagerMethodFieldUI();
+    }
+
+    function handleDepositSubmit(e) {
+      e.preventDefault();
+      if (!currentManager) return;
+
+      const errEl = document.getElementById('depositFormError');
+      const dateVal = document.getElementById('depositDate').value || getTodayISO();
+      const amountVal = parseInt(String(document.getElementById('depositAmount').value || '').replace(/[^0-9]/g, ''), 10);
+      const trxVal = selectedMethod === 'নগদ ক্যাশ' ? '' : document.getElementById('depositTrxId').value.trim();
+
+      if (!amountVal || amountVal <= 0) {
+        errEl.textContent = 'সঠিক টাকার পরিমাণ লিখুন।';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (selectedMethod === 'পার্সেল খরচ' && !trxVal) {
+        errEl.textContent = 'খরচের খাত লিখুন।';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (selectedMethod !== 'নগদ ক্যাশ' && selectedMethod !== 'পার্সেল খরচ' && !trxVal) {
+        errEl.textContent = 'ট্রানজেকশন আইডি বা স্লিপ নম্বর লিখুন।';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      const freshShop = shops.find((s) => s.id === currentManager.id) || currentManager;
+      const nowStamp = Date.now();
+
+      if (selectedMethod === 'পার্সেল খরচ') {
+        expenses.unshift({
+          id: 'exp_' + nowStamp,
+          title: `পার্সেল খরচ — ${trxVal} (${freshShop.name})`,
+          amount: amountVal,
+          method: 'পার্সেল খরচ',
+          date: dateVal,
+          createdAt: nowStamp,
+          verified: false,
+          sourceType: 'manager_parcel',
+          shopId: freshShop.id,
+          shopName: freshShop.name
+        });
+
+        saveAll();
+        document.getElementById('depositSuccessTitle').textContent = 'পার্সেল খরচ পাঠানো হয়েছে!';
+        document.getElementById('depositSuccessDetail').textContent =
+          `${freshShop.name} থেকে ${formatBanglaDate(dateVal)} তারিখে ${formatBDT(amountVal)} ("${trxVal}") এডমিন অনুমোদনের জন্য পাঠানো হয়েছে।`;
+      } else {
+        deposits.unshift({
+          id: 'dep_' + nowStamp,
+          shopId: freshShop.id,
+          shopName: freshShop.name,
+          amount: amountVal,
+          method: selectedMethod,
+          trxId: trxVal,
+          date: dateVal,
+          createdAt: nowStamp,
+          verified: false
+        });
+
+        saveAll();
+        document.getElementById('depositSuccessTitle').textContent = 'টাকা সফলভাবে জমা হয়েছে!';
+        document.getElementById('depositSuccessDetail').textContent =
+          `${freshShop.name} থেকে ${formatBanglaDate(dateVal)} তারিখে ${formatBDT(amountVal)} (${selectedMethod}) জমা রেকর্ড করা হয়েছে।`;
+      }
+
+      document.getElementById('depositForm').classList.add('hidden');
+      document.getElementById('depositSuccessBox').classList.remove('hidden');
+      updateExpenseNotificationBadge();
+      renderManagerTargetStatus();
+      renderManagerTwoMonthsReport();
+      if (isAdminUnlocked) {
+        renderAdminDashboard();
+      }
+    }
+
+    function resetDepositForm() {
+      document.getElementById('depositAmount').value = '';
+      document.getElementById('depositTrxId').value = '';
+      document.getElementById('depositDate').value = getTodayISO();
+      document.getElementById('depositFormError').classList.add('hidden');
+      selectMethod('নগদ ক্যাশ');
+      document.getElementById('depositSuccessBox').classList.add('hidden');
+      document.getElementById('depositForm').classList.remove('hidden');
+    }
+
+    function handleAdminUnlock(e) {
+      e.preventDefault();
+      const pin = String(document.getElementById('adminPinInput').value || '').replace(/[^0-9]/g, '').trim();
+      const errEl = document.getElementById('adminError');
+
+      if (pin === adminPin) {
+        errEl.classList.add('hidden');
+        document.getElementById('adminPinInput').value = '';
+        pushAppNavigation({
+          role: 'admin',
+          adminTab: currentAdminTab,
+          unlocked: false
+        });
+        isAdminUnlocked = true;
+        activeRole = 'admin';
+        localStorage.setItem(STORAGE_ADMIN_UNLOCKED, 'true');
+        localStorage.setItem(STORAGE_ACTIVE_ROLE, 'admin');
+        applyActiveRoleUI();
+      } else {
+        errEl.textContent = 'পিন সঠিক নয়!';
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function lockAdmin() {
+      editingDepositId = null;
+      editingShopId = null;
+      isAdminUnlocked = false;
+      appNavStack = [];
+      localStorage.setItem(STORAGE_ADMIN_UNLOCKED, 'false');
+      applyActiveRoleUI();
+    }
+
+    function handleChangeAdminPin(e) {
+      e.preventDefault();
+      const currentInput = String(document.getElementById('currentAdminPinInput').value || '').replace(/[^0-9]/g, '').trim();
+      const newInput = String(document.getElementById('newAdminPinInput').value || '').replace(/[^0-9]/g, '').trim();
+      const msgEl = document.getElementById('pinChangeMsg');
+
+      if (currentInput !== adminPin) {
+        msgEl.textContent = 'বর্তমান পিন সঠিক নয়!';
+        msgEl.className = 'mt-3 text-xs font-semibold px-3 py-2 rounded-lg bg-rose-50 text-rose-600 border border-rose-200';
+        msgEl.classList.remove('hidden');
+        return;
+      }
+
+      if (newInput.length < 4) {
+        msgEl.textContent = 'নতুন পিন কমপক্ষে ৪ সংখ্যার হতে হবে।';
+        msgEl.className = 'mt-3 text-xs font-semibold px-3 py-2 rounded-lg bg-rose-50 text-rose-600 border border-rose-200';
+        msgEl.classList.remove('hidden');
+        return;
+      }
+
+      adminPin = newInput;
+      saveAll();
+      document.getElementById('currentAdminPinInput').value = '';
+      document.getElementById('newAdminPinInput').value = '';
+      msgEl.textContent = 'এডমিন পিন সফলভাবে পরিবর্তন ও সংরক্ষণ করা হয়েছে!';
+      msgEl.className = 'mt-3 text-xs font-semibold px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200';
+      msgEl.classList.remove('hidden');
+      setTimeout(() => msgEl.classList.add('hidden'), 3500);
+    }
+
+    function switchAdminTab(tab) {
+      const nextTab = ['overview', 'expenses', 'shops'].includes(tab) ? tab : 'overview';
+      if (currentAdminTab !== nextTab) {
+        pushAppNavigation({
+          role: 'admin',
+          adminTab: nextTab,
+          unlocked: isAdminUnlocked
+        });
+      }
+      currentAdminTab = nextTab;
+      localStorage.setItem(STORAGE_ADMIN_TAB, currentAdminTab);
+      applyAdminTabVisuals();
+      updateAdminBackButtonVisibility();
+      renderAdminDashboard();
+    }
+
+    function toggleBalanceVisibility() {
+      balanceHidden = !balanceHidden;
+      document.getElementById('balanceEyeText').textContent = balanceHidden ? 'দেখুন' : 'লুকান';
+      document.getElementById('balanceEyeIcon').textContent = balanceHidden ? '🙈' : '👁️';
+      renderOverview();
+    }
+
+    function isExpenseApproved(exp) {
+      return exp.verified !== false;
+    }
+
+    function isManagerParcelExpense(exp) {
+      return exp.sourceType === 'manager_parcel' || (exp.method === 'পার্সেল খরচ' && exp.shopId);
+    }
+
+    function setExpenseStatusFilter(status) {
+      expenseStatusFilter = ['all', 'pending', 'verified'].includes(status) ? status : 'all';
+      document.querySelectorAll('.expense-filter-pill').forEach((p) => {
+        const isActive = p.dataset.expStatus === expenseStatusFilter;
+        p.className = isActive
+          ? 'expense-filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white border border-slate-900 transition'
+          : 'expense-filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-stone-200 hover:bg-stone-50 transition';
+      });
+      renderExpensesList();
+    }
+
+    function handleAddExpense(e) {
+      e.preventDefault();
+      const dateVal = document.getElementById('expenseDate').value || getTodayISO();
+      const titleVal = document.getElementById('expenseTitle').value.trim();
+      const amountVal = parseInt(String(document.getElementById('expenseAmount').value || '').replace(/[^0-9]/g, ''), 10);
+      const methodVal = document.getElementById('expenseMethod').value || 'পার্সেল খরচ';
+      const msgEl = document.getElementById('expenseMsg');
+      const nowStamp = Date.now();
+
+      if (!titleVal || !amountVal || amountVal <= 0) {
+        msgEl.textContent = 'খরচের খাত ও সঠিক পরিমাণ লিখুন।';
+        msgEl.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-rose-50 text-rose-600 border border-rose-200';
+        msgEl.classList.remove('hidden');
+        return;
+      }
+
+      expenses.unshift({
+        id: 'exp_' + nowStamp,
+        title: titleVal,
+        amount: amountVal,
+        method: methodVal,
+        date: dateVal,
+        createdAt: nowStamp,
+        verified: true,
+        sourceType: 'admin'
+      });
+
+      saveAll();
+      document.getElementById('expenseTitle').value = '';
+      document.getElementById('expenseAmount').value = '';
+      document.getElementById('expenseDate').value = dateVal;
+
+      const expMonth = dateVal.slice(0, 7);
+      if (reportMode === 'month' && expMonth && expMonth !== selectedMonthYM) {
+        selectedMonthYM = expMonth;
+        const mInput = document.getElementById('selectedMonthInput');
+        if (mInput) mInput.value = selectedMonthYM;
+      }
+
+      msgEl.textContent = 'খরচ সফলভাবে যুক্ত হয়েছে!';
+      msgEl.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200';
+      msgEl.classList.remove('hidden');
+      setTimeout(() => msgEl.classList.add('hidden'), 3000);
+
+      renderOverview();
+      renderManagerTwoMonthsReport();
+    }
+
+    function toggleExpenseVerify(id) {
+      expenses = expenses.map((x) => {
+        if (x.id !== id) return x;
+        const nextVerified = !isExpenseApproved(x);
+        return { ...x, verified: nextVerified };
+      });
+      saveAll();
+      updateExpenseNotificationBadge();
+      renderOverview();
+      renderManagerTwoMonthsReport();
+    }
+
+    function deleteExpense(id) {
+      openConfirmModal(
+        'খরচ ডিলিট করুন',
+        'আপনি কি নিশ্চিতভাবে এই খরচের এন্ট্রিটি ডিলিট করতে চান?',
+        () => {
+          expenses = expenses.filter((x) => x.id !== id);
+          saveAll();
+          updateExpenseNotificationBadge();
+          renderOverview();
+          renderManagerTwoMonthsReport();
+        }
+      );
+    }
+
+    function renderExpensesList() {
+      const container = document.getElementById('expensesList');
+      const countBadge = document.getElementById('expenseCountBadge');
+      if (!container || !countBadge) return;
+
+      let list = [...expenses];
+      if (expenseStatusFilter === 'verified') {
+        list = list.filter((x) => isExpenseApproved(x));
+      } else if (expenseStatusFilter === 'pending') {
+        list = list.filter((x) => !isExpenseApproved(x));
+      }
+
+      list.sort(compareRecordsByDateDesc);
+      countBadge.textContent = `${list.length.toLocaleString('bn-BD')} টি খরচ`;
+
+      updateExpenseNotificationBadge();
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="py-8 px-4 text-center">
+            <p class="text-xs sm:text-sm font-semibold text-stone-500">এই ফিল্টারে কোনো খরচ পাওয়া যায়নি।</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = '';
+      list.forEach((exp) => {
+        const approved = isExpenseApproved(exp);
+        const isParcelFromManager = isManagerParcelExpense(exp);
+        const row = document.createElement('div');
+        row.className = 'p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-stone-50/70 transition';
+        row.innerHTML = `
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-sm font-bold text-slate-900">${escapeHTML(exp.title)}</span>
+              <span class="text-[11px] font-semibold bg-stone-100 text-stone-700 px-2.5 py-0.5 rounded-full">
+                ${escapeHTML(exp.method || 'খরচ')}
+              </span>
+              ${isParcelFromManager ? `<span class="text-[10px] font-extrabold ${approved ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white' : 'bg-gradient-to-r from-amber-500 to-orange-500 text-white'} px-2.5 py-0.5 rounded-full shadow-xs">${approved ? '+ জমা ও - খরচ যুক্ত' : '⏳ অনুমোদনের অপেক্ষায়'}</span>` : ''}
+            </div>
+            <div class="text-xs font-medium text-stone-500 mt-1">
+              তারিখ: <strong class="text-stone-700 font-semibold">${formatBanglaDate(exp.date)}</strong>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+            <strong class="font-num text-base font-extrabold ${approved ? 'text-rose-600' : 'text-amber-600'} mr-1">${approved ? '- ' : ''}${formatBDT(exp.amount)}</strong>
+            <button
+              type="button"
+              onclick="toggleExpenseVerify('${exp.id}')"
+              class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold shadow-xs transition ${
+                approved
+                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:opacity-95'
+                  : 'bg-[#FF0000] hover:bg-red-700 text-white font-bold shadow-sm'
+            }"
+            >
+              ${approved ? '✓ অনুমোদিত' : '⏳ অনুমোদন দিন'}
+            </button>
+            <button
+              type="button"
+              onclick="deleteExpense('${exp.id}')"
+              class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold transition"
+            >
+              ডিলিট
+            </button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function selectShopFilter(shopId) {
+      selectedShopFilter = shopId;
+      document.getElementById('clearShopFilterBtn').classList.toggle('hidden', shopId === 'all');
+      renderOverview();
+    }
+
+    function setStatusFilter(status) {
+      statusFilter = status;
+      document.querySelectorAll('.status-filter-pill').forEach((p) => {
+        const isActive = p.dataset.status === status;
+        p.className = isActive
+          ? 'status-filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white border border-slate-900 transition'
+          : 'status-filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-stone-200 hover:bg-stone-50 transition';
+      });
+      renderDepositsList();
+    }
+
+    function toggleVerify(id) {
+      deposits = deposits.map((d) => (d.id === id ? { ...d, verified: !d.verified } : d));
+      saveAll();
+      renderOverview();
+      renderManagerTwoMonthsReport();
+    }
+
+    function startEditDeposit(id) {
+      editingDepositId = id;
+      renderDepositsList();
+    }
+
+    function cancelEditDeposit() {
+      editingDepositId = null;
+      renderDepositsList();
+    }
+
+    function handleEditDepositMethodChange(id) {
+      const methodSelect = document.getElementById(`editDepMethod_${id}`);
+      const trxWrapper = document.getElementById(`editDepTrxWrap_${id}`);
+      const trxInput = document.getElementById(`editDepTrx_${id}`);
+      if (!methodSelect || !trxWrapper) return;
+
+      if (methodSelect.value === 'নগদ ক্যাশ') {
+        trxWrapper.classList.add('hidden');
+        if (trxInput) trxInput.value = '';
+      } else {
+        trxWrapper.classList.remove('hidden');
+      }
+    }
+
+    function saveEditDeposit(id) {
+      const shopSelect = document.getElementById(`editDepShop_${id}`);
+      const dateInput = document.getElementById(`editDepDate_${id}`);
+      const amountInput = document.getElementById(`editDepAmount_${id}`);
+      const methodSelect = document.getElementById(`editDepMethod_${id}`);
+      const trxInput = document.getElementById(`editDepTrx_${id}`);
+      const errEl = document.getElementById(`editDepErr_${id}`);
+
+      const newShopId = shopSelect ? shopSelect.value : '';
+      const newDate = dateInput ? dateInput.value : '';
+      const newAmount = amountInput ? parseInt(String(amountInput.value || '').replace(/[^0-9]/g, ''), 10) : 0;
+      const newMethod = methodSelect ? methodSelect.value : 'নগদ ক্যাশ';
+      const newTrxId = newMethod === 'নগদ ক্যাশ' ? '' : (trxInput ? trxInput.value.trim() : '');
+
+      if (!newDate) {
+        if (errEl) {
+          errEl.textContent = 'সঠিক তারিখ নির্বাচন করুন।';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      if (!newAmount || newAmount <= 0) {
+        if (errEl) {
+          errEl.textContent = 'সঠিক টাকার পরিমাণ লিখুন।';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      if (newMethod !== 'নগদ ক্যাশ' && !newTrxId) {
+        if (errEl) {
+          errEl.textContent = 'ট্রানজেকশন আইডি / স্লিপ নম্বর লিখুন।';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      const targetShop = shops.find((s) => s.id === newShopId);
+
+      deposits = deposits.map((d) => {
+        if (d.id !== id) return d;
+        return {
+          ...d,
+          shopId: targetShop ? targetShop.id : d.shopId,
+          shopName: targetShop ? targetShop.name : d.shopName,
+          date: newDate,
+          amount: newAmount,
+          method: newMethod,
+          trxId: newTrxId
+        };
+      });
+
+      editingDepositId = null;
+      saveAll();
+      renderOverview();
+      renderManagerTwoMonthsReport();
+    }
+
+    function deleteDeposit(id) {
+      openConfirmModal(
+        'লেনদেন ডিলিট করুন',
+        'আপনি কি নিশ্চিতভাবে এই জমার লেনদেনটি ডিলিট করতে চান?',
+        () => {
+          if (editingDepositId === id) editingDepositId = null;
+          deposits = deposits.filter((d) => d.id !== id);
+          saveAll();
+          renderOverview();
+          renderManagerTwoMonthsReport();
+        }
+      );
+    }
+
+    function renderOverview() {
+      populateYearOptions();
+
+      const normalDepositsTotal = deposits.reduce((s, d) => s + Number(d.amount || 0), 0);
+      const approvedParcelSum = expenses
+        .filter((x) => isExpenseApproved(x) && isManagerParcelExpense(x))
+        .reduce((s, x) => s + Number(x.amount || 0), 0);
+
+      const grand = normalDepositsTotal + approvedParcelSum;
+      const totalExp = expenses
+        .filter((x) => isExpenseApproved(x))
+        .reduce((s, x) => s + Number(x.amount || 0), 0);
+      const netRemaining = grand - totalExp;
+
+      const verified =
+        deposits.filter((d) => d.verified).reduce((s, d) => s + Number(d.amount || 0), 0) +
+        approvedParcelSum;
+      const pending =
+        deposits.filter((d) => !d.verified).reduce((s, d) => s + Number(d.amount || 0), 0);
+
+      document.getElementById('netRemainingDisplay').textContent = balanceHidden ? '৳ ••••••' : formatBDT(netRemaining);
+      document.getElementById('grandTotalDisplay').textContent = balanceHidden ? '৳ •••••' : formatBDT(grand);
+      document.getElementById('totalExpenseDisplay').textContent = balanceHidden ? '৳ •••••' : formatBDT(totalExp);
+      document.getElementById('verifiedTotalDisplay').textContent = balanceHidden ? '৳ •••••' : formatBDT(verified);
+      document.getElementById('pendingTotalDisplay').textContent = balanceHidden ? '৳ •••••' : formatBDT(pending);
+
+      const periodNormalDep = deposits
+        .filter((d) => isDateInSelectedPeriod(d.date))
+        .reduce((s, d) => s + Number(d.amount || 0), 0);
+      const periodApprovedParcel = expenses
+        .filter((x) => isExpenseApproved(x) && isManagerParcelExpense(x) && isDateInSelectedPeriod(x.date))
+        .reduce((s, x) => s + Number(x.amount || 0), 0);
+
+      const periodDep = periodNormalDep + periodApprovedParcel;
+      const periodExp = expenses
+        .filter((x) => isExpenseApproved(x) && isDateInSelectedPeriod(x.date))
+        .reduce((s, x) => s + Number(x.amount || 0), 0);
+      const periodNet = periodDep - periodExp;
+
+      const scopeEl = document.getElementById('periodScopeLabel');
+      const depLbl = document.getElementById('periodDepositLabel');
+      const expLbl = document.getElementById('periodExpenseLabel');
+      const netLbl = document.getElementById('periodNetLabel');
+
+      if (reportMode === 'year') {
+        const yrText = `${Number(selectedYearStr).toLocaleString('bn-BD')} সালের হিসাব`;
+        if (scopeEl) scopeEl.textContent = `${yrText} — সারা বছরের মোট জমা, খরচ ও অবশিষ্ট`;
+        if (depLbl) depLbl.textContent = 'বার্ষিক মোট জমা';
+        if (expLbl) expLbl.textContent = 'বার্ষিক মোট খরচ';
+        if (netLbl) netLbl.textContent = 'বার্ষিক অবশিষ্ট';
+      } else if (reportMode === 'range') {
+        const rText = `${formatBanglaDate(rangeStartISO)} থেকে ${formatBanglaDate(rangeEndISO)}`;
+        if (scopeEl) scopeEl.textContent = `${rText} পর্যন্ত জমা, খরচ ও অবশিষ্ট`;
+        if (depLbl) depLbl.textContent = 'নির্বাচিত সময়ের মোট জমা';
+        if (expLbl) expLbl.textContent = 'নির্বাচিত সময়ের মোট খরচ';
+        if (netLbl) netLbl.textContent = 'নির্বাচিত সময়ের অবশিষ্ট';
+      } else {
+        if (scopeEl) scopeEl.textContent = 'নির্বাচিত মাসের মোট জমা, মোট খরচ ও অবশিষ্ট হিসাব';
+        if (depLbl) depLbl.textContent = 'মাসিক মোট জমা';
+        if (expLbl) expLbl.textContent = 'মাসিক মোট খরচ';
+        if (netLbl) netLbl.textContent = 'মাসিক অবশিষ্ট';
+      }
+
+      document.getElementById('periodDepositTotal').textContent = balanceHidden ? '৳ •••••' : formatBDT(periodDep);
+      document.getElementById('periodExpenseTotal').textContent = balanceHidden ? '৳ •••••' : formatBDT(periodExp);
+      document.getElementById('periodNetTotal').textContent = balanceHidden ? '৳ •••••' : formatBDT(periodNet);
+
+      const activeMonthYM = reportMode === 'month' ? selectedMonthYM : getCurrentMonthYM();
+      const dueMetaEl = document.getElementById('shopMonthlyDueMeta');
+      if (dueMetaEl) {
+        dueMetaEl.textContent = `${formatMonthLabel(activeMonthYM)} মাসের জমা ও ১৪ ডিসেম্বর ২০২৬ থেকে মাসিক বকেয়া`;
+      }
+
+      const grid = document.getElementById('shopStatsGrid');
+      grid.innerHTML = '';
+
+      shops.forEach((shop) => {
+        const { monthlyDeposit, monthlyDue, dueDaysCount, eligibleMonth } = getShopMonthlySummary(shop, activeMonthYM);
+        const dailyTarget = Number(shop.target || 0);
+
+        const isSelected = selectedShopFilter === shop.id;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.onclick = () => selectShopFilter(isSelected ? 'all' : shop.id);
+        card.className = isSelected
+          ? 'p-4 rounded-2xl border-2 border-emerald-600 bg-emerald-50/90 text-left shadow-sm transition flex flex-col justify-between'
+          : 'p-4 rounded-2xl border border-stone-200 bg-white hover:border-stone-300 text-left shadow-2xs transition flex flex-col justify-between';
+
+        const dueBlockHtml =
+          dailyTarget <= 0
+            ? `<div class="text-[11px] font-medium text-stone-400 mt-3 pt-2 border-t border-stone-100">দৈনিক টার্গেট সেট নেই</div>`
+            : !eligibleMonth
+            ? `<div class="text-[11px] font-medium text-stone-400 mt-3 pt-2 border-t border-stone-100">বকেয়া শুরু: ১৪ ডিসেম্বর ২০২৬</div>`
+            : monthlyDue > 0
+            ? `
+          <div class="mt-3 pt-2.5 border-t border-rose-100 flex items-center justify-between gap-2">
+            <div>
+              <span class="block text-[10px] font-bold text-rose-700">মাসিক বকেয়া</span>
+              <span class="block text-[10px] font-medium text-rose-600/90">${dueDaysCount.toLocaleString('bn-BD')} দিন কম/বাকি</span>
+            </div>
+            <strong class="font-num text-sm font-extrabold text-rose-600">${balanceHidden ? '৳ ••••' : formatBDT(monthlyDue)}</strong>
+          </div>
+        `
+            : `
+          <div class="mt-3 pt-2.5 border-t border-emerald-100 flex items-center justify-between gap-1 text-[11px]">
+            <span class="font-semibold text-stone-600">মাসিক বকেয়া</span>
+            <strong class="font-num font-bold text-emerald-700">৳ ০ (ঠিক আছে)</strong>
+          </div>
+        `;
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-[11px] font-mono font-bold bg-stone-100 text-stone-600 px-2 py-0.5 rounded-md">${escapeHTML(shop.userId)}</span>
+              ${isSelected ? '<span class="text-[10px] font-bold text-emerald-800 bg-emerald-200/80 px-2 py-0.5 rounded-full">ফিল্টার চালু</span>' : ''}
+            </div>
+            <div class="text-sm font-bold text-stone-900 line-clamp-1">${escapeHTML(shop.name)}</div>
+            <div class="flex items-baseline justify-between gap-2 mt-2">
+              <span class="text-[11px] font-medium text-stone-500">মাসিক জমা</span>
+              <span class="font-num text-lg font-extrabold text-stone-900">${balanceHidden ? '৳ •••••' : formatBDT(monthlyDeposit)}</span>
+            </div>
+          </div>
+          ${dueBlockHtml}
+        `;
+        grid.appendChild(card);
+      });
+
+      renderExpensesList();
+      renderDepositsList();
+    }
+
+    function renderDepositsList() {
+      const container = document.getElementById('depositsList');
+      const filterLabel = document.getElementById('activeFilterLabel');
+      const countBadge = document.getElementById('filteredCountBadge');
+      const todayISO = getTodayISO();
+      let list = [...deposits];
+
+      if (selectedShopFilter !== 'all') {
+        list = list.filter((d) => d.shopId === selectedShopFilter);
+        const foundShop = shops.find((s) => s.id === selectedShopFilter);
+        filterLabel.textContent = foundShop ? foundShop.name : 'নির্বাচিত শাখা';
+      } else {
+        filterLabel.textContent = 'সব শাখা';
+      }
+
+      if (statusFilter === 'verified') {
+        list = list.filter((d) => d.verified);
+      } else if (statusFilter === 'pending') {
+        list = list.filter((d) => !d.verified);
+      }
+
+      list.sort(compareRecordsByDateDesc);
+
+      countBadge.textContent = `মোট ${list.length.toLocaleString('bn-BD')} টি লেনদেন`;
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-stone-200 py-10 px-4 text-center">
+            <p class="text-sm font-semibold text-stone-500">এই ফিল্টারে কোনো লেনদেন পাওয়া যায়নি।</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = '';
+      list.forEach((dep) => {
+        const isToday = String(dep.date || '') === todayISO;
+        const row = document.createElement('div');
+
+        if (editingDepositId === dep.id) {
+          row.className = 'rounded-2xl p-4 sm:p-5 bg-amber-50 border-2 border-amber-400 shadow-sm fade-in';
+
+          let shopOptionsHtml = shops
+            .map(
+              (s) =>
+                `<option value="${escapeHTML(s.id)}" ${s.id === dep.shopId ? 'selected' : ''}>${escapeHTML(s.name)} (${escapeHTML(s.userId)})</option>`
+            )
+            .join('');
+          if (!shops.some((s) => s.id === dep.shopId)) {
+            shopOptionsHtml =
+              `<option value="${escapeHTML(dep.shopId)}" selected>${escapeHTML(dep.shopName)}</option>` +
+              shopOptionsHtml;
+          }
+
+          const methodOptionsHtml = PAYMENT_METHODS.map(
+            (m) => `<option value="${m}" ${m === dep.method ? 'selected' : ''}>${m}</option>`
+          ).join('');
+
+          const isCash = dep.method === 'নগদ ক্যাশ';
+
+          row.innerHTML = `
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-amber-900 bg-amber-100 px-2.5 py-1 rounded-lg">
+                  ✏️ লেনদেন / হিসাব সম্পাদনা
+                </span>
+                <span class="text-[11px] text-slate-500">পরিবর্তন করে সংরক্ষণ করুন</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="editDepShop_${dep.id}" class="block text-[11px] font-bold text-slate-700 mb-1">দোকান / শাখা</label>
+                  <select id="editDepShop_${dep.id}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-emerald-500">
+                    ${shopOptionsHtml}
+                  </select>
+                </div>
+
+                <div>
+                  <label for="editDepDate_${dep.id}" class="block text-[11px] font-bold text-slate-700 mb-1">জমা দেওয়ার তারিখ</label>
+                  <input id="editDepDate_${dep.id}" type="date" value="${escapeHTML(dep.date)}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-emerald-500" />
+                </div>
+
+                <div>
+                  <label for="editDepAmount_${dep.id}" class="block text-[11px] font-bold text-slate-700 mb-1">টাকার পরিমাণ (৳)</label>
+                  <input id="editDepAmount_${dep.id}" type="text" inputmode="numeric" pattern="[0-9]*" value="${dep.amount}" oninput="sanitizeIntegerInput(this)" class="font-num w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-white focus:outline-none focus:border-emerald-500" />
+                </div>
+
+                <div>
+                  <label for="editDepMethod_${dep.id}" class="block text-[11px] font-bold text-slate-700 mb-1">জমা দেওয়ার মাধ্যম</label>
+                  <select id="editDepMethod_${dep.id}" onchange="handleEditDepositMethodChange('${dep.id}')" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-emerald-500">
+                    ${methodOptionsHtml}
+                  </select>
+                </div>
+
+                <div id="editDepTrxWrap_${dep.id}" class="${isCash ? 'hidden' : ''} sm:col-span-2">
+                  <label for="editDepTrx_${dep.id}" class="block text-[11px] font-bold text-slate-700 mb-1">ট্রানজেকশন আইডি / স্লিপ নম্বর</label>
+                  <input id="editDepTrx_${dep.id}" type="text" value="${escapeHTML(dep.trxId || '')}" placeholder="ট্রানজেকশন আইডি লিখুন" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-mono bg-white focus:outline-none focus:border-emerald-500" />
+                </div>
+              </div>
+
+              <div id="editDepErr_${dep.id}" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl"></div>
+
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onclick="saveEditDeposit('${dep.id}')"
+                  class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition"
+                >
+                  ✓ সংরক্ষণ করুন
+                </button>
+                <button
+                  type="button"
+                  onclick="cancelEditDeposit()"
+                  class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs sm:text-sm font-bold transition"
+                >
+                  বাতিল
+                </button>
+              </div>
+            </div>
+          `;
+        } else {
+          row.className = isToday
+            ? 'rounded-2xl p-4 sm:px-5 bg-amber-50/80 border border-amber-300 border-l-4 border-l-amber-500 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition'
+            : 'rounded-2xl p-4 sm:px-5 bg-white border border-stone-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-stone-300 transition';
+
+          row.innerHTML = `
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm sm:text-base font-bold text-slate-900">${escapeHTML(dep.shopName)}</span>
+                <span class="text-[11px] font-semibold ${isToday ? 'bg-white border border-amber-200 text-amber-900' : 'bg-stone-100 text-stone-700'} px-2.5 py-0.5 rounded-full">
+                  ${escapeHTML(dep.method)}
+                </span>
+                ${isToday ? '<span class="text-[10px] font-extrabold bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full">আজকের জমা</span>' : ''}
+              </div>
+              <div class="text-xs font-medium text-stone-500 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span>তারিখ: <strong class="text-stone-800 font-semibold">${formatBanglaDate(dep.date)}</strong></span>
+                ${dep.trxId ? `<span>• TrxID: <strong class="font-mono text-slate-800 bg-white/80 px-1.5 py-0.5 rounded border border-stone-200">${escapeHTML(dep.trxId)}</strong></span>` : ''}
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 ${isToday ? 'border-amber-200/70' : 'border-stone-100'}">
+              <strong class="font-num text-base sm:text-lg font-extrabold text-emerald-700 mr-1">+ ${formatBDT(dep.amount)}</strong>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onclick="toggleVerify('${dep.id}')"
+                  class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold shadow-xs transition ${
+                    dep.verified
+                      ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:opacity-95'
+                      : 'bg-[#FF0000] hover:bg-red-700 text-white font-bold shadow-sm'
+                  }"
+                >
+                  ${dep.verified ? '✓ অনুমোদিত' : '⏳ অনুমোদন দিন'}
+                </button>
+                <button
+                  type="button"
+                  onclick="startEditDeposit('${dep.id}')"
+                  class="px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 text-slate-700 border border-stone-300 text-xs font-bold transition"
+                >
+                  ইডিট
+                </button>
+                <button
+                  type="button"
+                  onclick="deleteDeposit('${dep.id}')"
+                  class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold transition"
+                >
+                  ডিলিট
+                </button>
+              </div>
+            </div>
+          `;
+        }
+        container.appendChild(row);
+      });
+    }
+
+    function handleAddShop(e) {
+      e.preventDefault();
+      const name = document.getElementById('newShopName').value.trim();
+      const userId = document.getElementById('newUserId').value.trim();
+      const password = document.getElementById('newPassword').value.trim();
+      const targetVal = parseInt(String(document.getElementById('newShopTarget').value || '').replace(/[^0-9]/g, ''), 10) || 0;
+      const msgEl = document.getElementById('shopManageMsg');
+
+      if (!name || !userId || !password) return;
+
+      const exists = shops.some((s) => s.userId.toLowerCase() === userId.toLowerCase());
+      if (exists) {
+        msgEl.textContent = 'এই ইউজার আইডি ইতিমধ্যে ব্যবহৃত হয়েছে! অন্য আইডি দিন।';
+        msgEl.className = 'mt-3 text-xs font-semibold px-3 py-2 rounded-lg bg-rose-50 text-rose-600 border border-rose-200';
+        msgEl.classList.remove('hidden');
+        return;
+      }
+
+      shops.push({
+        id: 'shop_' + Date.now(),
+        name,
+        userId,
+        password,
+        target: targetVal > 0 ? targetVal : 0
+      });
+
+      saveAll();
+      document.getElementById('newShopName').value = '';
+      document.getElementById('newUserId').value = '';
+      document.getElementById('newPassword').value = '';
+      document.getElementById('newShopTarget').value = '';
+
+      msgEl.textContent = `নতুন দোকান "${name}" সফলভাবে যোগ করা হয়েছে!`;
+      msgEl.className = 'mt-3 text-xs font-semibold px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200';
+      msgEl.classList.remove('hidden');
+      setTimeout(() => msgEl.classList.add('hidden'), 3000);
+
+      renderShopsManage();
+      renderOverview();
+      populateNoticeTargetOptions();
+    }
+
+    function startEditShop(id) {
+      editingShopId = id;
+      renderShopsManage();
+    }
+
+    function cancelEditShop() {
+      editingShopId = null;
+      renderShopsManage();
+    }
+
+    function saveEditShop(id) {
+      const name = document.getElementById(`editName_${id}`).value.trim();
+      const userId = document.getElementById(`editUid_${id}`).value.trim();
+      const password = document.getElementById(`editPass_${id}`).value.trim();
+      const targetInputEl = document.getElementById(`editTarget_${id}`);
+      const targetVal = targetInputEl ? (parseInt(String(targetInputEl.value || '').replace(/[^0-9]/g, ''), 10) || 0) : 0;
+
+      if (!name || !userId || !password) return;
+
+      const cleanTarget = targetVal > 0 ? targetVal : 0;
+
+      shops = shops.map((s) =>
+        s.id === id ? { ...s, name, userId, password, target: cleanTarget } : s
+      );
+      deposits = deposits.map((d) => (d.shopId === id ? { ...d, shopName: name } : d));
+
+      if (currentManager && currentManager.id === id) {
+        currentManager = { id, name, userId, password, target: cleanTarget };
+        localStorage.setItem(STORAGE_SESSION, JSON.stringify(currentManager));
+        localStorage.setItem(STORAGE_CREDS, JSON.stringify({ userId, password }));
+      }
+
+      editingShopId = null;
+      saveAll();
+      renderShopsManage();
+      renderOverview();
+      renderManagerTargetStatus();
+      populateNoticeTargetOptions();
+    }
+
+    function deleteShop(id) {
+      openConfirmModal(
+        'দোকান ও আইডি ডিলিট করুন',
+        'এই দোকান ও ম্যানেজার আইডি ডিলিট করলে উক্ত আইডি দিয়ে আর লগইন করা যাবে না। আপনি কি নিশ্চিত?',
+        () => {
+          shops = shops.filter((s) => s.id !== id);
+          if (selectedShopFilter === id) selectedShopFilter = 'all';
+          if (currentManager && currentManager.id === id) {
+            currentManager = null;
+            localStorage.removeItem(STORAGE_SESSION);
+          }
+          saveAll();
+          renderShopsManage();
+          renderOverview();
+          populateNoticeTargetOptions();
+        }
+      );
+    }
+
+    function renderShopsManage() {
+      const container = document.getElementById('shopsManageList');
+      container.innerHTML = '';
+
+      if (shops.length === 0) {
+        container.innerHTML = `<p class="p-6 text-center text-xs text-slate-500">কোনো দোকান তৈরি করা নেই।</p>`;
+        return;
+      }
+
+      shops.forEach((shop) => {
+        const row = document.createElement('div');
+        row.className = 'p-4 sm:px-5';
+        const shopTarget = Number(shop.target || 0);
+
+        if (editingShopId === shop.id) {
+          row.innerHTML = `
+            <div class="bg-stone-50 border border-stone-300 rounded-2xl p-4 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">দোকানের নাম</label>
+                  <input id="editName_${shop.id}" type="text" value="${escapeHTML(shop.name)}" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">ইউজার আইডি</label>
+                  <input id="editUid_${shop.id}" type="text" value="${escapeHTML(shop.userId)}" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm font-mono bg-white" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">পাসওয়ার্ড</label>
+                  <input id="editPass_${shop.id}" type="text" value="${escapeHTML(shop.password)}" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm font-mono bg-white" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">প্রতিদিনের টার্গেট (৳)</label>
+                  <input id="editTarget_${shop.id}" type="text" inputmode="numeric" pattern="[0-9]*" value="${shopTarget}" oninput="sanitizeIntegerInput(this)" class="font-num w-full px-3 py-2 rounded-xl border border-stone-300 text-sm font-bold bg-white" />
+                </div>
+              </div>
+              <div class="flex gap-2">
+                <button
+                  type="button"
+                  onclick="saveEditShop('${shop.id}')"
+                  class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
+                >
+                  সংরক্ষণ করুন
+                </button>
+                <button
+                  type="button"
+                  onclick="cancelEditShop()"
+                  class="px-4 py-2 rounded-xl bg-white border border-stone-300 hover:bg-stone-100 text-slate-700 text-xs font-bold transition"
+                >
+                  বাতিল
+                </button>
+              </div>
+            </div>
+          `;
+        } else {
+          row.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm sm:text-base font-bold text-slate-900">${escapeHTML(shop.name)}</span>
+                  <span class="font-num text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                    shopTarget > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-500'
+                  }">
+                    দৈনিক টার্গেট: ${shopTarget > 0 ? formatBDT(shopTarget) : 'সেট নেই'}
+                  </span>
+                </div>
+                <div class="text-xs text-stone-500 font-mono mt-0.5">
+                  ID: <strong class="text-slate-800">${escapeHTML(shop.userId)}</strong> | Pass: <strong class="text-slate-800">${escapeHTML(shop.password)}</strong>
+                </div>
+              </div>
+              <div class="flex gap-2">
+                <button
+                  type="button"
+                  onclick="startEditShop('${shop.id}')"
+                  class="px-3.5 py-2 rounded-xl bg-white hover:bg-stone-50 border border-stone-300 text-xs font-bold text-slate-700 transition"
+                >
+                  ইডিট / দৈনিক টার্গেট
+                </button>
+                <button
+                  type="button"
+                  onclick="deleteShop('${shop.id}')"
+                  class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-bold text-rose-600 transition"
+                >
+                  ডিলিট
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        container.appendChild(row);
+      });
+    }
+
+    function renderAdminDashboard() {
+      renderOverview();
+      renderShopsManage();
+      populateNoticeTargetOptions();
+      renderAdminNoticesList();
+      updateExpenseNotificationBadge();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        history.replaceState({ kcNav: getCurrentNavSnapshot() }, '', window.location.href);
+      } catch (_) {}
+      applyActiveRoleUI();
+      initRealtimeSync();
+    });
+  </script>
+</body>
+</html>
